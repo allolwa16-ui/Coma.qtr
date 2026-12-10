@@ -107,8 +107,8 @@ window.COMA_CONFIG = {
       id: "fruity-coffee",
       category: "coffee",
       name: "Fruity Coffee",
-      price: null, // ← set the base price in QAR, e.g. 120
-      image: "", // ← e.g. "images/products/fruity-coffee.jpg"
+      price: 150, // ← set the base price in QAR, e.g. 120
+      image: "images/products/coffee-placeholder.jpg", // ← e.g. "images/products/fruity-coffee.jpg"
       description:
         "A bright, vibrant cold coffee with a lively, fruit-forward character.",
       tastingNotes: [], // ← e.g. ["Berry", "Citrus", "Caramel"] (hidden while empty)
@@ -120,8 +120,8 @@ window.COMA_CONFIG = {
       id: "classic-coffee",
       category: "coffee",
       name: "Classic Coffee",
-      price: null,
-      image: "",
+      price: 150,
+      image: "images/products/coffee-placeholder.jpg",
       description:
         "A smooth, balanced cold coffee with a rich, comforting finish.",
       tastingNotes: [], // ← e.g. ["Berry", "Citrus", "Caramel"] (hidden while empty)
@@ -133,8 +133,8 @@ window.COMA_CONFIG = {
       id: "matcha-latte",
       category: "matcha",
       name: "Matcha Latte",
-      price: null,
-      image: "",
+      price: 170,
+      image: "images/products/matcha-placeholder.jpg",
       description:
         "Velvety, earthy matcha whisked with your choice of milk and sweetness.",
       tastingNotes: [],
