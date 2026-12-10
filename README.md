@@ -31,7 +31,7 @@ All everyday changes are made in **`js/config.js`**. Open it in any text editor.
 | Instagram | `instagramHandle` and `instagramUrl` |
 | Add-on charges | `optionGroups` → oat milk 5, each foam 25, ice box 10 |
 | Welcome text, brand message | `welcomeTitle`, `welcomeMessage`, `brandMessage` |
-| Payment methods | `paymentMethods` (Cash on Delivery now; copy a line to add more) |
+| Payment methods | `paymentMethods` (empty = hidden; payment is arranged on WhatsApp) |
 | Minimum notice for scheduled orders | `minScheduleLeadMinutes` (default 60) |
 
 While a price is `null`, the site shows "Price coming soon" and totals include

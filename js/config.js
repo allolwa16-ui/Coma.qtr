@@ -44,12 +44,10 @@ window.COMA_CONFIG = {
       "Al Wukair", "Al Wakra", "Umm Salal", "Al Daayen", "Al Khor", "Industrial Area",
     ],
 
-    // Payment methods shown at checkout. The chosen one is included in the WhatsApp order.
-    // To add another, copy a line, e.g.:
-    //   { id: "card-on-delivery", label: "Card on Delivery", note: "Pay by card when your order arrives." },
-    paymentMethods: [
-      { id: "cash", label: "Cash on Delivery", note: "Pay in cash when your order arrives." },
-    ],
+    // Payment methods at checkout. Empty = no payment section (payment is arranged on WhatsApp).
+    // To show a choice again, add lines, e.g.:
+    //   { id: "cash", label: "Cash on Delivery", note: "Pay in cash when your order arrives." },
+    paymentMethods: [],
 
     // Scheduled orders must be at least this many minutes in the future.
     minScheduleLeadMinutes: 60,

@@ -479,6 +479,7 @@
   const PAYMENTS = (B.paymentMethods || []).filter((p) => p && p.id);
   const paymentLabel = (c) => (PAYMENTS.find((p) => p.id === c.payment) || {}).label || "—";
   function buildPaymentOptions() {
+    $("[data-payment-options]").closest("fieldset").hidden = !PAYMENTS.length;
     $("[data-payment-options]").innerHTML = PAYMENTS.map((p) => `
       <label class="choice-card">
         <input type="radio" name="payment" value="${esc(p.id)}" />
@@ -520,7 +521,7 @@
       errors.phone = "Please enter a valid phone number, e.g. 5555 5555.";
     if (!c.area) errors.area = "Please choose your delivery area.";
     else if (c.area === OTHER_AREA && (c.areaOther || "").trim().length < 2) errors.area = "Please type your area.";
-    if (!PAYMENTS.some((p) => p.id === c.payment)) errors.payment = "Please choose a payment method.";
+    if (PAYMENTS.length && !PAYMENTS.some((p) => p.id === c.payment)) errors.payment = "Please choose a payment method.";
     if (!c.timing) errors.timing = "Please choose when you would like your order.";
     else if (c.timing === "schedule") {
       const dt = scheduledDate(c);
@@ -597,7 +598,7 @@
     L.push(`Products (base): ${t.pending ? "Some prices to be confirmed" + (t.base ? ` (${money(t.base)} known)` : "") : money(t.base)}`);
     L.push(`Additional charges: ${money(t.extras)}`);
     L.push(`*TOTAL: ${money(t.total)}${t.pending ? " + pending base prices" : ""}*`);
-    L.push(`Payment: ${paymentLabel(c)}`);
+    if (PAYMENTS.length) L.push(`Payment: ${paymentLabel(c)}`);
     L.push("", "Thank you! Please confirm my order.");
     return L.join("\n");
   }
@@ -632,7 +633,7 @@
           <dt>Phone Number</dt><dd>${esc(c.phone)}</dd>
           <dt>Delivery Area</dt><dd>${esc(areaText(c))}</dd>
           <dt>Order Timing</dt><dd>${esc(timingText(c, true))}</dd>
-          <dt>Payment</dt><dd>${esc(paymentLabel(c))}</dd>
+          ${PAYMENTS.length ? `<dt>Payment</dt><dd>${esc(paymentLabel(c))}</dd>` : ""}
         </dl>
       </div>
 
