@@ -388,3 +388,9 @@ body.has-cart-bar main { padding-bottom: 72px; }
 .field input[data-area-other] { margin-top: 8px; }
 .choice-note { display: block; font-size: 13px; opacity: .8; margin-top: 2px; }
 .timing-options:has(> :only-child) { grid-template-columns: 1fr; }
+
+/* Bilingual about block (also helps search engines) */
+.about-block { text-align: center; max-width: 720px; margin: 0 auto 40px; }
+.about-block h2 { font-family: "Noto Naskh Arabic", var(--font-display); font-size: clamp(24px, 4vw, 32px); margin-bottom: 12px; }
+.about-block p { color: var(--text-muted); margin: 0 0 10px; font-size: 16px; line-height: 1.9; }
+.about-block .about-en { font-size: 14px; line-height: 1.6; }

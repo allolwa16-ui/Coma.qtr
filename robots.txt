@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://coma-qt.github.io/sitemap.xml
