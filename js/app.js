@@ -186,6 +186,18 @@
   const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const waTargetAttr = () => (IS_MOBILE ? "" : 'target="_blank" rel="noopener"');
 
+  /* ---------------- Rotating home phrase ---------------- */
+  // Pick a random phrase on every visit, never the same one twice in a row.
+  const PHRASES = (B.homePhrases || []).filter(Boolean);
+  const phraseIndex = (() => {
+    if (PHRASES.length < 2) return 0;
+    const last = load("coma.phrase", -1);
+    let i = Math.floor(Math.random() * (PHRASES.length - 1));
+    if (i >= last && last >= 0) i += 1;
+    save("coma.phrase", i);
+    return i;
+  })();
+
   /* ---------------- Static text & branding ---------------- */
   function applyStaticText() {
     document.documentElement.lang = lang;
@@ -196,6 +208,7 @@
     });
     $$("[data-t-ph]").forEach((el) => (el.placeholder = t(el.dataset.tPh)));
     $("[data-asap-note]").textContent = L(B.asapNote);
+    $$("[data-phrase]").forEach((el) => { el.textContent = PHRASES.length ? L(PHRASES[phraseIndex]) : ""; el.hidden = !PHRASES.length; });
     $("[data-cart-fab]").setAttribute("aria-label", t("nav.cart"));
     $("[data-lang-toggle]").lang = lang === "ar" ? "en" : "ar";
   }

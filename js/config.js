@@ -18,6 +18,17 @@ window.COMA_CONFIG = {
     defaultLanguage: "ar", // "ar" or "en" — the language a new visitor sees first
     logo: "images/logo.png",
 
+    // Short phrases under the logo on the home page. A different one shows on each visit.
+    // Add, remove or edit freely.
+    homePhrases: [
+      { ar: "مزاجك علينا", en: "Your mood is on us." },
+      { ar: "رشفة تعدّل يومك", en: "One sip to make your day." },
+      { ar: "يومك يبيله كوما", en: "Your day needs a Coma." },
+      { ar: "لتر من الوناسة", en: "A litre of happiness." },
+      { ar: "صباحك ماتشا", en: "Matcha kind of morning." },
+      { ar: "كل رشفة حكاية", en: "Every sip tells a story." },
+    ],
+
     instagramHandle: "@Coma.qtr",
     instagramUrl: "https://www.instagram.com/Coma.qtr/",
 
