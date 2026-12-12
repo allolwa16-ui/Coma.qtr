@@ -73,14 +73,13 @@
   </header>
 
   <main id="app">
-    <!-- ================= HOME + MENU ================= -->
+    <!-- ================= HOME ================= -->
     <section class="view view-home" data-view="home">
       <div class="hero">
         <div class="hero-media" aria-hidden="true"></div>
         <div class="container hero-inner">
           <img class="hero-logo reveal" data-logo alt="Coma logo" />
-          <h1 class="hero-title reveal" data-tagline></h1>
-          <p class="hero-sub reveal" data-subline></p>
+          <h1 class="visually-hidden">Coma Coffee &amp; Matcha</h1>
           <a href="#menu" class="btn btn-primary btn-lg reveal" data-t="home.start">ابدأ طلبك</a>
           <div class="social-row reveal">
             <a class="social-btn" data-instagram target="_blank" rel="noopener">
@@ -95,7 +94,11 @@
         </div>
       </div>
 
-      <div class="container" id="menu">
+    </section>
+
+    <!-- ================= MENU ================= -->
+    <section class="view view-menu" data-view="menu" hidden>
+      <div class="container">
         <div class="cat-tabs" role="tablist" data-cat-tabs></div>
         <div data-menu></div>
       </div>
@@ -204,7 +207,6 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <img class="footer-logo" data-logo alt="Coma logo" />
-      <p class="footer-message" data-brand-message></p>
       <div class="social-row">
         <a class="social-btn" data-instagram target="_blank" rel="noopener">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>
@@ -215,7 +217,6 @@
           <span data-t="home.whatsapp">واتساب</span>
         </a>
       </div>
-      <p class="footer-copy">© <span data-year></span> Coma · <span data-t="footer.prices"></span></p>
     </div>
   </footer>
 

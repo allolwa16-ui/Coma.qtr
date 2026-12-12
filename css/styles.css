@@ -414,3 +414,15 @@ html[lang="ar"] .hero-title { line-height: 1.35; }
 .ltr-val { direction: ltr; text-align: start; unicode-bidi: plaintext; }
 [dir="rtl"] .ltr-val { text-align: right; }
 [dir="rtl"] .field input[type="tel"] { text-align: right; }
+
+/* ---------------- Home: one clean screen ---------------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.view-home { padding-bottom: 0; }
+.view-home .hero { min-height: calc(100svh - var(--header-h)); display: flex; align-items: center; padding: 24px 0 48px; }
+.view-home .hero-inner { width: 100%; }
+.view-home .hero-logo { width: clamp(260px, 78vw, 520px); margin-bottom: 40px; }
+.view-home .social-row { margin-top: 22px; }
+body[data-page="home"] .site-footer { display: none; }
+.view-menu { padding-top: 24px; }
+.site-footer { padding: 40px 0 calc(32px + env(safe-area-inset-bottom)); }
+.footer-inner { gap: 18px; }

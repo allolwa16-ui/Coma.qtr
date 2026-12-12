@@ -189,9 +189,6 @@
       el.innerHTML = t(el.dataset.t, vars);
     });
     $$("[data-t-ph]").forEach((el) => (el.placeholder = t(el.dataset.tPh)));
-    $$("[data-tagline]").forEach((el) => (el.textContent = L(B.tagline)));
-    $$("[data-subline]").forEach((el) => (el.textContent = L(B.subline)));
-    $$("[data-brand-message]").forEach((el) => (el.textContent = L(B.brandMessage)));
     $("[data-asap-note]").textContent = L(B.asapNote);
     $("[data-cart-fab]").setAttribute("aria-label", t("nav.cart"));
     $("[data-lang-toggle]").lang = lang === "ar" ? "en" : "ar";
@@ -204,7 +201,6 @@
     $$("[data-instagram]").forEach((a) => { a.href = B.instagramUrl; a.setAttribute("aria-label", `Instagram ${B.instagramHandle}`); });
     $$("[data-instagram-handle]").forEach((el) => (el.textContent = B.instagramHandle));
     $$("[data-whatsapp]").forEach((a) => { a.href = `https://wa.me/${B.whatsappNumber}`; if (IS_MOBILE) a.removeAttribute("target"); });
-    $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
   }
 
   /* ---------------- Menu ---------------- */
@@ -483,7 +479,7 @@
     updateCartFab();
   }
   function updateCartFab() {
-    $("[data-cart-fab]").hidden = !["home"].includes(currentView);
+    $("[data-cart-fab]").hidden = currentView !== "menu";
   }
 
   /* ---------------- Checkout ---------------- */
@@ -707,8 +703,6 @@
   function route() {
     const view = (location.hash.replace(/^#/, "") || "home").split("/")[0];
     let target = ["home", "menu", "cart", "checkout", "review"].includes(view) ? view : "home";
-    const scrollToMenu = target === "menu";
-    if (target === "menu") target = "home"; // the menu lives on the home page
 
     if ((target === "checkout" || target === "review") && !state.cart.length) { location.replace("#cart"); return; }
     if (target === "review" && Object.keys(validateCheckout(state.checkout)).length) { location.replace("#checkout"); return; }
@@ -716,14 +710,14 @@
 
     if (target !== currentView) {
       $$("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== target));
-      if (!scrollToMenu) window.scrollTo({ top: 0, behavior: "auto" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
     currentView = target;
+    document.body.dataset.page = target;
 
     if (target === "cart") renderCart();
     if (target === "checkout") { fillForm(); showErrors({}, false); }
     if (target === "review") renderReview();
-    if (scrollToMenu) requestAnimationFrame(() => $("#menu").scrollIntoView({ behavior: "smooth" }));
     updateCartFab();
     observeReveals();
   }

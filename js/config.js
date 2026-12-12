@@ -16,9 +16,6 @@ window.COMA_CONFIG = {
   business: {
     name: "Coma",
     defaultLanguage: "ar", // "ar" or "en" — the language a new visitor sees first
-    tagline: { ar: "ابدأ يومك مع كوما", en: "Fuel your day with a Coma." },
-    subline: { ar: "قهوة وماتشا باللتر · توصيل في قطر", en: "Coffee & matcha by the litre · Delivered in Qatar" },
-    brandMessage: { ar: "قهوة وماتشا من قطر، لتر لتر.", en: "Crafted in Qatar, one litre at a time." },
     logo: "images/logo.png",
 
     instagramHandle: "@Coma.qtr",
