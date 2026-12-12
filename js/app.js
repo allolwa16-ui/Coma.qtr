@@ -489,7 +489,7 @@
     updateCartFab();
   }
   function updateCartFab() {
-    $("[data-cart-fab]").hidden = currentView !== "menu";
+    $("[data-cart-fab]").hidden = !["home", "menu"].includes(currentView);
   }
 
   /* ---------------- Checkout ---------------- */
