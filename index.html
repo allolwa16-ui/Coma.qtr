@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -54,93 +54,48 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <!-- ================= HEADER ================= -->
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
-      <a href="#home" class="brand" aria-label="Coma home">
+      <a href="#home" class="brand" aria-label="Coma">
         <img class="brand-logo" data-logo alt="Coma logo" />
-        <span class="brand-name" data-business-name>Coma</span>
+        <span class="brand-name">Coma</span>
       </a>
       <nav class="main-nav" aria-label="Main">
-        <a href="#home" data-nav="home">Home</a>
-        <a href="#menu" data-nav="menu">Menu</a>
-        <a href="#cart" data-nav="cart" class="cart-link" aria-label="Cart">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
-          <span class="cart-label">Cart</span>
-          <span class="cart-count" data-cart-count hidden>0</span>
-        </a>
+        <a href="#menu" data-nav="menu" data-t="nav.menu">المنيو</a>
+        <button type="button" class="lang-btn" data-lang-toggle lang="en" data-t="nav.lang">English</button>
       </nav>
     </div>
   </header>
 
   <main id="app">
-    <!-- ================= HOME ================= -->
+    <!-- ================= HOME + MENU ================= -->
     <section class="view view-home" data-view="home">
       <div class="hero">
-        <div class="hero-media" data-hero-media aria-hidden="true"></div>
+        <div class="hero-media" aria-hidden="true"></div>
         <div class="container hero-inner">
           <img class="hero-logo reveal" data-logo alt="Coma logo" />
-          <p class="eyebrow reveal" data-tagline hidden>Coffee & Matcha</p>
-          <h1 class="hero-title reveal" data-welcome-title></h1>
-          <p class="hero-text reveal" data-welcome-message></p>
-          <div class="hero-actions reveal">
-            <a href="#menu" class="btn btn-primary btn-lg" id="startOrderBtn">Start Your Order</a>
+          <h1 class="hero-title reveal" data-tagline></h1>
+          <p class="hero-sub reveal" data-subline></p>
+          <a href="#menu" class="btn btn-primary btn-lg reveal" data-t="home.start">ابدأ طلبك</a>
+          <div class="social-row reveal">
+            <a class="social-btn" data-instagram target="_blank" rel="noopener">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>
+              <span data-instagram-handle></span>
+            </a>
+            <a class="social-btn" data-whatsapp target="_blank" rel="noopener">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-1-.4-1.9-1.3-2.3-2.3l.8-1-1-2L9 9.5Z" fill="currentColor" stroke="none"/></svg>
+              <span data-t="home.whatsapp">واتساب</span>
+            </a>
           </div>
-          <a class="insta-link reveal" data-instagram target="_blank" rel="noopener">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>
-            <span data-instagram-handle></span>
-          </a>
         </div>
       </div>
 
-      <div class="container highlights">
-        <div class="highlight reveal">
-          <span class="highlight-num">1L</span>
-          <p>Every bottle holds a full litre</p>
-        </div>
-        <div class="highlight reveal">
-          <span class="highlight-num">~10</span>
-          <p>Cups per bottle, made to share</p>
-        </div>
-        <div class="highlight reveal">
-          <span class="highlight-num">Fresh</span>
-          <p>Prepared to order, never sitting on a shelf</p>
-        </div>
-      </div>
-
-      <div class="container about-block" dir="rtl" lang="ar">
-        <h2>كوما – قهوة وماتشا في قطر</h2>
-        <p>قهوة باردة وماتشا لاتيه باللتر، تتحضّر طازجة لكل طلب وتوصل لك في الدوحة وكل مناطق قطر. اللتر الواحد يكفي تقريباً ١٠ أكواب، مثالي للجامعات والمكاتب والتجمعات والمناسبات. اختر قهوتك أو الماتشا حقك، عدّلها على ذوقك، وأرسل طلبك على الواتساب.</p>
-        <p class="about-en" dir="ltr" lang="en">Coffee and matcha in Qatar, by the litre. Freshly prepared and delivered across Doha, perfect for universities, offices and gatherings.</p>
-      </div>
-
-      <div class="container home-cats">
-        <a href="#menu/coffee" class="home-cat">
-          <span class="eyebrow">Category</span>
-          <h2>Coffee</h2>
-          <p>Fruity &amp; Classic</p>
-          <span class="arrow-link">Explore →</span>
-        </a>
-        <a href="#menu/matcha" class="home-cat home-cat-matcha">
-          <span class="eyebrow">Category</span>
-          <h2>Matcha</h2>
-          <p>Matcha Latte, made your way</p>
-          <span class="arrow-link">Explore →</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- ================= MENU ================= -->
-    <section class="view view-menu" data-view="menu" hidden>
-      <div class="container">
-        <div class="page-head">
-          <p class="eyebrow">Our Menu</p>
-          <h1 class="page-title">Choose your bottle</h1>
-        </div>
+      <div class="container" id="menu">
         <div class="cat-tabs" role="tablist" data-cat-tabs></div>
         <div data-menu></div>
       </div>
@@ -150,8 +105,8 @@
     <section class="view view-cart" data-view="cart" hidden>
       <div class="container narrow">
         <div class="page-head">
-          <p class="eyebrow">Step 1 of 3</p>
-          <h1 class="page-title">Your Cart</h1>
+          <p class="eyebrow" data-t="step" data-n="1"></p>
+          <h1 class="page-title" data-t="cart.title"></h1>
         </div>
         <div data-cart></div>
       </div>
@@ -161,59 +116,53 @@
     <section class="view view-checkout" data-view="checkout" hidden>
       <div class="container narrow">
         <div class="page-head">
-          <p class="eyebrow">Step 2 of 3</p>
-          <h1 class="page-title">Your Details</h1>
+          <p class="eyebrow" data-t="step" data-n="2"></p>
+          <h1 class="page-title" data-t="co.title"></h1>
         </div>
         <form id="checkoutForm" class="form card" novalidate>
-          <p class="form-legend"><span class="req">*</span> Required field</p>
+          <p class="form-legend"><span class="req">*</span> <span data-t="co.required"></span></p>
 
           <div class="field">
-            <label for="fullName">Full Name <span class="req">*</span></label>
-            <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" />
+            <label for="fullName"><span data-t="co.name"></span> <span class="req">*</span></label>
+            <input id="fullName" name="fullName" type="text" autocomplete="name" data-t-ph="co.namePh" />
             <p class="field-error" data-error-for="fullName"></p>
           </div>
 
           <div class="field">
-            <label for="phone">Phone Number <span class="req">*</span></label>
-            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 5555 5555" />
+            <label for="phone"><span data-t="co.phone"></span> <span class="req">*</span></label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" data-t-ph="co.phonePh" />
             <p class="field-error" data-error-for="phone"></p>
           </div>
 
           <div class="field">
-            <label for="area">Delivery Area <span class="req">*</span></label>
+            <label for="area"><span data-t="co.area"></span> <span class="req">*</span></label>
             <div class="select-wrap">
-              <select id="area" name="area" data-area-select>
-                <option value="">Choose your area…</option>
-              </select>
+              <select id="area" name="area" data-area-select></select>
             </div>
-            <input id="areaOther" name="areaOther" type="text" placeholder="Type your area" data-area-other hidden />
+            <input id="areaOther" name="areaOther" type="text" data-t-ph="co.areaOtherPh" data-area-other hidden />
             <p class="field-error" data-error-for="area"></p>
           </div>
 
           <fieldset class="field">
-            <legend>Order Timing <span class="req">*</span></legend>
+            <legend><span data-t="co.timing"></span> <span class="req">*</span></legend>
             <div class="timing-options">
               <label class="choice-card">
                 <input type="radio" name="timing" value="asap" />
-                <span class="choice-card-body">
-                  <span class="choice-title">As Soon As Possible</span>
-                </span>
+                <span class="choice-card-body"><span class="choice-title" data-t="co.asap"></span></span>
               </label>
               <label class="choice-card">
                 <input type="radio" name="timing" value="schedule" />
-                <span class="choice-card-body">
-                  <span class="choice-title">Schedule My Order</span>
-                </span>
+                <span class="choice-card-body"><span class="choice-title" data-t="co.schedule"></span></span>
               </label>
             </div>
             <p class="note" data-asap-note hidden></p>
             <div class="schedule-fields" data-schedule-fields hidden>
               <div class="field">
-                <label for="scheduleDate">Date <span class="req">*</span></label>
+                <label for="scheduleDate"><span data-t="co.date"></span> <span class="req">*</span></label>
                 <input id="scheduleDate" name="scheduleDate" type="date" />
               </div>
               <div class="field">
-                <label for="scheduleTime">Time <span class="req">*</span></label>
+                <label for="scheduleTime"><span data-t="co.time"></span> <span class="req">*</span></label>
                 <input id="scheduleTime" name="scheduleTime" type="time" step="900" />
               </div>
             </div>
@@ -221,19 +170,19 @@
           </fieldset>
 
           <fieldset class="field">
-            <legend>Payment Method <span class="req">*</span></legend>
+            <legend><span data-t="co.payment"></span> <span class="req">*</span></legend>
             <div class="timing-options" data-payment-options></div>
             <p class="field-error" data-error-for="payment"></p>
           </fieldset>
 
           <div class="field">
-            <label for="notes">Additional Notes / Special Requests <span class="optional">(optional)</span></label>
-            <textarea id="notes" name="notes" rows="4" placeholder="Write any additional requests here…"></textarea>
+            <label for="notes"><span data-t="co.notes"></span> <span class="optional" data-t="co.optional"></span></label>
+            <textarea id="notes" name="notes" rows="4" data-t-ph="co.notesPh"></textarea>
           </div>
 
           <div class="form-actions">
-            <a href="#cart" class="btn btn-ghost">← Back to Cart</a>
-            <button type="submit" class="btn btn-primary">Review Order</button>
+            <a href="#cart" class="btn btn-ghost" data-t="co.back"></a>
+            <button type="submit" class="btn btn-primary" data-t="co.next"></button>
           </div>
         </form>
       </div>
@@ -243,8 +192,8 @@
     <section class="view view-review" data-view="review" hidden>
       <div class="container narrow">
         <div class="page-head">
-          <p class="eyebrow">Step 3 of 3</p>
-          <h1 class="page-title">Review &amp; Confirm</h1>
+          <p class="eyebrow" data-t="step" data-n="3"></p>
+          <h1 class="page-title" data-t="rv.title"></h1>
         </div>
         <div data-review></div>
       </div>
@@ -256,24 +205,24 @@
     <div class="container footer-inner">
       <img class="footer-logo" data-logo alt="Coma logo" />
       <p class="footer-message" data-brand-message></p>
-      <div class="footer-links">
-        <a class="insta-link" data-instagram target="_blank" rel="noopener">
+      <div class="social-row">
+        <a class="social-btn" data-instagram target="_blank" rel="noopener">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>
           <span data-instagram-handle></span>
         </a>
-        <a class="wa-link" data-whatsapp target="_blank" rel="noopener">
+        <a class="social-btn" data-whatsapp target="_blank" rel="noopener">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-1-.4-1.9-1.3-2.3-2.3l.8-1-1-2L9 9.5Z" fill="currentColor" stroke="none"/></svg>
-          <span>WhatsApp Us</span>
+          <span data-t="home.whatsapp">واتساب</span>
         </a>
       </div>
-      <p class="footer-copy">© <span data-year></span> <span data-business-name>Coma</span> · Qatar · Prices in <span data-currency>QAR</span></p>
+      <p class="footer-copy">© <span data-year></span> Coma · <span data-t="footer.prices"></span></p>
     </div>
   </footer>
 
-  <!-- Floating cart bar (mobile) -->
-  <a href="#cart" class="cart-bar" data-cart-bar hidden>
-    <span><span data-cart-bar-count>0</span> item(s) · <strong data-cart-bar-total></strong></span>
-    <span>View Cart →</span>
+  <!-- Floating cart button -->
+  <a href="#cart" class="cart-fab" data-cart-fab>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+    <span class="cart-count" data-cart-count hidden>0</span>
   </a>
 
   <!-- Product customisation sheet -->
@@ -282,10 +231,10 @@
     <div class="sheet-inner" data-sheet-content></div>
   </div>
 
-  <!-- Toast -->
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

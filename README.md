@@ -10,6 +10,7 @@ or open `index.html` in a browser.
 index.html          Page structure (home, menu, cart, checkout, review)
 css/styles.css      All styling. Brand colours are at the top in :root
 js/config.js        ← EDIT THIS: business info, products, prices, images, add-ons
+js/i18n.js          Website wording in Arabic and English
 js/app.js           Ordering logic (cart, pricing, validation, WhatsApp)
 images/logo.png     Your logo (transparent PNG)
 images/products/    Put product photos here
@@ -18,6 +19,8 @@ images/products/    Put product photos here
 ## How to update things
 
 All everyday changes are made in **`js/config.js`**. Open it in any text editor.
+Text shown in both languages is written as `{ ar: "…", en: "…" }`. The site opens in Arabic
+(`defaultLanguage`); visitors switch with the English / عربي button, and their choice is remembered.
 
 | What | Where in `js/config.js` |
 |---|---|

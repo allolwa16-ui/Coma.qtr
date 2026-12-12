@@ -5,141 +5,174 @@
    business details, WhatsApp number, product names, descriptions,
    tasting notes, prices, images and add-on charges.
 
+   • Text that appears in both languages is written as { ar: "…", en: "…" }.
    • Prices are in Qatari Riyal (QAR). Use plain numbers: 95, not "95 QAR".
    • A price of null shows "Price coming soon" on the website.
    • Images: put the photo in /images/products/ and write its path,
      e.g. image: "images/products/fruity-coffee.jpg".
-     Leave image: "" to show the elegant placeholder.
    ===================================================================== */
 
 window.COMA_CONFIG = {
   business: {
     name: "Coma",
-    tagline: "Coffee & Matcha, crafted by the litre",
-    welcomeTitle: "Slow-crafted coffee & matcha, made to share.",
-    welcomeMessage:
-      "Every bottle is prepared fresh to order — one litre, around ten cups, ready for your table, your office or your gathering.",
-    brandMessage: "Crafted in Qatar with care, one litre at a time.",
-    logo: "images/logo.png", // your logo (transparent PNG)
-    heroImage: "", // optional large photo for the homepage, e.g. "images/hero.jpg"
+    defaultLanguage: "ar", // "ar" or "en" — the language a new visitor sees first
+    tagline: { ar: "ابدأ يومك مع كوما", en: "Fuel your day with a Coma." },
+    subline: { ar: "قهوة وماتشا باللتر · توصيل في قطر", en: "Coffee & matcha by the litre · Delivered in Qatar" },
+    brandMessage: { ar: "قهوة وماتشا من قطر، لتر لتر.", en: "Crafted in Qatar, one litre at a time." },
+    logo: "images/logo.png",
 
     instagramHandle: "@Coma.qtr",
     instagramUrl: "https://www.instagram.com/Coma.qtr/",
 
-    // WhatsApp number in international format, digits only (no +, no spaces).
+    // WhatsApp number in international format, digits only (974 + 8 digits).
     whatsappNumber: "97450173771",
 
-    currency: "QAR",
-    currencyArabic: "ر.ق",
+    currency: { ar: "ر.ق", en: "QAR" },
 
-    asapNote: "Please allow approximately 30–60 minutes for order preparation.",
-    // Delivery areas shown in the checkout dropdown. Add, remove or reorder freely.
-    // "Other" is added automatically at the end so customers can type their area.
+    asapNote: {
+      ar: "يرجى السماح بحوالي 30–60 دقيقة لتحضير الطلب.",
+      en: "Please allow approximately 30–60 minutes for order preparation.",
+    },
+    // Scheduled orders must be at least this many minutes in the future.
+    minScheduleLeadMinutes: 60,
+
+    // Delivery areas shown in the checkout dropdown. "Other" is added automatically.
     deliveryAreas: [
-      "Al Dafna / West Bay", "The Pearl", "Lusail", "Al Sadd", "Bin Mahmoud", "Musheireb",
-      "Fereej Bin Omran", "Al Nasr", "Al Mansoura", "Najma", "Old Airport", "Al Hilal",
-      "Al Markhiya", "Madinat Khalifa", "Duhail", "Onaiza", "Al Kharaitiyat", "Al Gharrafa",
-      "Al Luqta", "Education City", "Al Rayyan", "Muaither", "Al Waab", "Aspire Zone",
-      "Al Aziziya", "Abu Hamour", "Al Thumama", "Al Maamoura", "Ain Khaled", "Mesaimeer",
-      "Al Wukair", "Al Wakra", "Umm Salal", "Al Daayen", "Al Khor", "Industrial Area",
+      { ar: "الدفنة / الخليج الغربي", en: "Al Dafna / West Bay" },
+      { ar: "اللؤلؤة", en: "The Pearl" },
+      { ar: "لوسيل", en: "Lusail" },
+      { ar: "السد", en: "Al Sadd" },
+      { ar: "بن محمود", en: "Bin Mahmoud" },
+      { ar: "مشيرب", en: "Musheireb" },
+      { ar: "فريج بن عمران", en: "Fereej Bin Omran" },
+      { ar: "النصر", en: "Al Nasr" },
+      { ar: "المنصورة", en: "Al Mansoura" },
+      { ar: "نجمة", en: "Najma" },
+      { ar: "المطار القديم", en: "Old Airport" },
+      { ar: "الهلال", en: "Al Hilal" },
+      { ar: "المرخية", en: "Al Markhiya" },
+      { ar: "مدينة خليفة", en: "Madinat Khalifa" },
+      { ar: "الدحيل", en: "Duhail" },
+      { ar: "عنيزة", en: "Onaiza" },
+      { ar: "الخريطيات", en: "Al Kharaitiyat" },
+      { ar: "الغرافة", en: "Al Gharrafa" },
+      { ar: "اللقطة", en: "Al Luqta" },
+      { ar: "المدينة التعليمية", en: "Education City" },
+      { ar: "الريان", en: "Al Rayyan" },
+      { ar: "معيذر", en: "Muaither" },
+      { ar: "الوعب", en: "Al Waab" },
+      { ar: "أسباير", en: "Aspire Zone" },
+      { ar: "العزيزية", en: "Al Aziziya" },
+      { ar: "أبو هامور", en: "Abu Hamour" },
+      { ar: "الثمامة", en: "Al Thumama" },
+      { ar: "المعمورة", en: "Al Maamoura" },
+      { ar: "عين خالد", en: "Ain Khaled" },
+      { ar: "مسيمير", en: "Mesaimeer" },
+      { ar: "الوكير", en: "Al Wukair" },
+      { ar: "الوكرة", en: "Al Wakra" },
+      { ar: "أم صلال", en: "Umm Salal" },
+      { ar: "الضعاين", en: "Al Daayen" },
+      { ar: "الخور", en: "Al Khor" },
+      { ar: "المنطقة الصناعية", en: "Industrial Area" },
     ],
 
     // Payment methods at checkout. Empty = no payment section (payment is arranged on WhatsApp).
-    // To show a choice again, add lines, e.g.:
-    //   { id: "cash", label: "Cash on Delivery", note: "Pay in cash when your order arrives." },
+    // Example: { id: "cash", label: { ar: "الدفع عند الاستلام", en: "Cash on Delivery" } },
     paymentMethods: [],
-
-    // Scheduled orders must be at least this many minutes in the future.
-    minScheduleLeadMinutes: 60,
   },
 
   /* Shared option groups. Prices are the EXTRA charge in QAR. */
   optionGroups: {
     sweetness: {
-      label: "Sweetness Level",
+      label: { ar: "درجة الحلاوة", en: "Sweetness Level" },
       type: "single", // choose exactly one
       required: true,
       choices: [
-        { id: "sweet", label: "Sweet", price: 0 },
-        { id: "medium", label: "Medium Sweet", price: 0 },
-        { id: "less", label: "Less Sweet", price: 0 },
-        { id: "none", label: "Not Sweet", price: 0 },
+        { id: "sweet", label: { ar: "حلو", en: "Sweet" }, price: 0 },
+        { id: "medium", label: { ar: "وسط", en: "Medium Sweet" }, price: 0 },
+        { id: "less", label: { ar: "خفيف حلا", en: "Less Sweet" }, price: 0 },
+        { id: "none", label: { ar: "بدون سكر", en: "Not Sweet" }, price: 0 },
       ],
     },
     milk: {
-      label: "Milk",
+      label: { ar: "نوع الحليب", en: "Milk" },
       type: "single",
       required: true,
       default: "regular",
       choices: [
-        { id: "regular", label: "Regular Milk", price: 0 },
-        { id: "lactose-free", label: "Lactose-Free Milk", price: 0 },
-        { id: "oat", label: "Oat Milk", price: 5 },
+        { id: "regular", label: { ar: "حليب عادي", en: "Regular Milk" }, price: 0 },
+        { id: "lactose-free", label: { ar: "حليب خالي من اللاكتوز", en: "Lactose-Free Milk" }, price: 0 },
+        { id: "oat", label: { ar: "حليب الشوفان", en: "Oat Milk" }, price: 5 },
       ],
     },
     foam: {
-      label: "Matcha Foam",
+      label: { ar: "فوم الماتشا", en: "Matcha Foam" },
       type: "multi", // choose zero up to "max"
       max: 2,
-      hint: "Choose up to two",
       choices: [
-        { id: "caramel-sauce", label: "Caramel Sauce Foam", price: 25 },
-        { id: "vanilla-sauce", label: "Vanilla Sauce Foam", price: 25 },
-        { id: "classic-vanilla", label: "Classic Vanilla Foam", price: 25 },
-        { id: "caramel", label: "Caramel Foam", price: 25 },
+        { id: "caramel-sauce", label: { ar: "فوم صوص الكراميل", en: "Caramel Sauce Foam" }, price: 25 },
+        { id: "vanilla-sauce", label: { ar: "فوم صوص الفانيلا", en: "Vanilla Sauce Foam" }, price: 25 },
+        { id: "classic-vanilla", label: { ar: "فوم الفانيلا الكلاسيك", en: "Classic Vanilla Foam" }, price: 25 },
+        { id: "caramel", label: { ar: "فوم الكراميل", en: "Caramel Foam" }, price: 25 },
       ],
     },
     iceBox: {
-      label: "Ice Box",
+      label: { ar: "آيس بوكس", en: "Ice Box" },
       type: "toggle", // optional on/off
       price: 10,
-      hint: "Keep it perfectly chilled",
+      hint: { ar: "يخلّيها باردة لين توصل", en: "Keeps it perfectly chilled" },
     },
   },
 
   categories: [
-    { id: "coffee", label: "Coffee", subtitle: "Cold coffee, bottled by the litre" },
-    { id: "matcha", label: "Matcha", subtitle: "Ceremonial-style matcha, made your way" },
+    { id: "coffee", label: { ar: "القهوة", en: "Coffee" } },
+    { id: "matcha", label: { ar: "الماتشا", en: "Matcha" } },
   ],
 
   products: [
     {
       id: "fruity-coffee",
       category: "coffee",
-      name: "Fruity Coffee",
-      price: 150, // ← set the base price in QAR, e.g. 120
+      name: { ar: "قهوة فروتي", en: "Fruity Coffee" },
+      price: 150, // temporary price — QAR
       image: "images/products/coffee-placeholder.jpg", // ← e.g. "images/products/fruity-coffee.jpg"
-      description:
-        "A bright, vibrant cold coffee with a lively, fruit-forward character.",
-      tastingNotes: [], // ← e.g. ["Berry", "Citrus", "Caramel"] (hidden while empty)
-      volume: "1 Liter",
-      servings: "Approximately 10 Cups",
+      description: {
+        ar: "قهوة باردة منعشة بطابع فواكهي حيوي.",
+        en: "A bright, vibrant cold coffee with a lively, fruit-forward character.",
+      },
+      tastingNotes: [], // e.g. [{ ar: "توت", en: "Berry" }, { ar: "حمضيات", en: "Citrus" }]
+      volume: { ar: "1 لتر", en: "1 Liter" },
+      servings: { ar: "تقريباً 10 أكواب", en: "Approximately 10 Cups" },
       options: ["iceBox"],
     },
     {
       id: "classic-coffee",
       category: "coffee",
-      name: "Classic Coffee",
+      name: { ar: "قهوة كلاسيك", en: "Classic Coffee" },
       price: 150,
       image: "images/products/coffee-placeholder.jpg",
-      description:
-        "A smooth, balanced cold coffee with a rich, comforting finish.",
-      tastingNotes: [], // ← e.g. ["Berry", "Citrus", "Caramel"] (hidden while empty)
-      volume: "1 Liter",
-      servings: "Approximately 10 Cups",
+      description: {
+        ar: "قهوة باردة ناعمة ومتوازنة بنهاية غنية.",
+        en: "A smooth, balanced cold coffee with a rich, comforting finish.",
+      },
+      tastingNotes: [],
+      volume: { ar: "1 لتر", en: "1 Liter" },
+      servings: { ar: "تقريباً 10 أكواب", en: "Approximately 10 Cups" },
       options: ["iceBox"],
     },
     {
       id: "matcha-latte",
       category: "matcha",
-      name: "Matcha Latte",
+      name: { ar: "ماتشا لاتيه", en: "Matcha Latte" },
       price: 170,
       image: "images/products/matcha-placeholder.jpg",
-      description:
-        "Velvety, earthy matcha whisked with your choice of milk and sweetness.",
+      description: {
+        ar: "ماتشا ناعمة مع الحليب اللي تحبه وبالحلا اللي يناسبك.",
+        en: "Velvety, earthy matcha with your choice of milk and sweetness.",
+      },
       tastingNotes: [],
-      volume: "1 Liter",
-      servings: "Approximately 10 Cups",
+      volume: { ar: "1 لتر", en: "1 Liter" },
+      servings: { ar: "تقريباً 10 أكواب", en: "Approximately 10 Cups" },
       options: ["sweetness", "milk", "foam", "iceBox"],
     },
   ],

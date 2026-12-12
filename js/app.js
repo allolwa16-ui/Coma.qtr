@@ -1,35 +1,50 @@
 /* =====================================================================
    COMA — ORDERING APP
-   Product data and prices live in js/config.js. You should not need to
-   edit this file to update products, prices, images or contact details.
+   Products and prices: js/config.js · Website wording: js/i18n.js
+   You should not need to edit this file for everyday updates.
    ===================================================================== */
 (function () {
   "use strict";
 
   const CFG = window.COMA_CONFIG;
+  const TEXT = window.COMA_TEXT;
   const B = CFG.business;
   const GROUPS = CFG.optionGroups;
-  const STORAGE = { cart: "coma.cart.v1", checkout: "coma.checkout.v1" };
+  const STORAGE = { cart: "coma.cart.v1", checkout: "coma.checkout.v1", lang: "coma.lang" };
 
   /* ---------------- Helpers ---------------- */
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const load = (k, fallback) => {
+    try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; } catch { return fallback; }
+  };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+  const pad = (n) => String(n).padStart(2, "0");
+  const localDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const round2 = (n) => Math.round(n * 100) / 100;
+
+  /* ---------------- Language ---------------- */
+  let lang = load(STORAGE.lang, null);
+  if (!TEXT[lang]) lang = TEXT[B.defaultLanguage] ? B.defaultLanguage : "ar";
+
+  // Translate a fixed string: t("cart.title"), t("step", { n: 2 })
+  function t(key, vars) {
+    let s = (TEXT[lang] && TEXT[lang][key]) ?? (TEXT.en && TEXT.en[key]) ?? key;
+    if (vars) Object.keys(vars).forEach((k) => (s = s.split(`{${k}}`).join(vars[k])));
+    return s;
+  }
+  // Pick the right language from a config value ({ar, en} or plain text)
+  const L = (v) => (v && typeof v === "object" ? v[lang] ?? v.en ?? v.ar ?? "" : v ?? "");
+
   const money = (n) => {
     const v = round2(n);
-    return `${Number.isInteger(v) ? v : v.toFixed(2)} ${B.currency}`;
+    return `${Number.isInteger(v) ? v : v.toFixed(2)} ${L(B.currency)}`;
   };
   const plusMoney = (n) => `+${money(n)}`;
   const productById = (id) => CFG.products.find((p) => p.id === id);
   const hasPrice = (p) => typeof p.price === "number" && isFinite(p.price);
-  const load = (k, fallback) => {
-    try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; } catch { return fallback; }
-  };
-  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full / private mode */ } };
-  const pad = (n) => String(n).padStart(2, "0");
-  const localDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
   const ICONS = {
     cup: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h12v5a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V8Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M9 3c0 1.5 1 1.5 1 3M13 3c0 1.5 1 1.5 1 3"/></svg>',
@@ -37,15 +52,23 @@
     leaf: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19 13 11"/></svg>',
   };
 
-  function mediaHTML(p, cls = "") {
-    if (p.image) {
-      return `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'img-placeholder${p.category === "matcha" ? " matcha" : ""}',innerHTML:'<span>Photo coming soon</span>'}))" />`;
-    }
-    return `<div class="img-placeholder ${p.category === "matcha" ? "matcha" : ""}">${p.category === "matcha" ? ICONS.leaf : ICONS.bottle}<span>Photo coming soon</span></div>`;
+  function placeholderHTML(p) {
+    return `<div class="img-placeholder ${p.category === "matcha" ? "matcha" : ""}">${p.category === "matcha" ? ICONS.leaf : ICONS.bottle}<span>${esc(t("product.photoSoon"))}</span></div>`;
   }
+  function mediaHTML(p) {
+    if (p.image) return `<img src="${esc(p.image)}" alt="${esc(L(p.name))}" loading="lazy" data-fallback="${esc(p.id)}" />`;
+    return placeholderHTML(p);
+  }
+  // Swap any broken product image for the placeholder.
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.tagName === "IMG" && img.dataset.fallback) {
+      const p = productById(img.dataset.fallback);
+      if (p) img.outerHTML = placeholderHTML(p);
+    }
+  }, true);
 
   /* ---------------- Pricing ---------------- */
-  // Normalise an option selection so identical customisations compare equal.
   function normaliseOptions(product, opts) {
     const out = {};
     product.options.forEach((gid) => {
@@ -61,7 +84,7 @@
   }
   const itemKey = (productId, opts) => `${productId}|${JSON.stringify(opts)}`;
 
-  // Returns [{group, label, value, price}] describing each selection, in display order.
+  // [{label, value, price, items?}] for each option group of a cart line
   function describeOptions(product, opts) {
     const rows = [];
     product.options.forEach((gid) => {
@@ -69,17 +92,16 @@
       if (!g) return;
       if (g.type === "single") {
         const c = g.choices.find((x) => x.id === opts[gid]);
-        rows.push({ group: gid, label: g.label, value: c ? c.label : "—", price: c ? c.price : 0 });
+        rows.push({ label: L(g.label), value: c ? L(c.label) : "—", price: c ? c.price : 0 });
       } else if (g.type === "multi") {
         const chosen = (opts[gid] || []).map((id) => g.choices.find((x) => x.id === id)).filter(Boolean);
-        rows.push({ group: gid, label: g.label, value: chosen.length ? chosen.map((c) => c.label).join(", ") : "None", price: chosen.reduce((s, c) => s + c.price, 0), items: chosen });
+        rows.push({ label: L(g.label), value: chosen.length ? chosen.map((c) => L(c.label)).join(lang === "ar" ? "، " : ", ") : t("none"), price: chosen.reduce((s, c) => s + c.price, 0), items: chosen });
       } else if (g.type === "toggle") {
-        rows.push({ group: gid, label: g.label, value: opts[gid] ? "Yes" : "No", price: opts[gid] ? g.price : 0 });
+        rows.push({ label: L(g.label), value: opts[gid] ? t("yes") : t("no"), price: opts[gid] ? g.price : 0 });
       }
     });
     return rows;
   }
-  // Each individual extra charge, e.g. [{label:"Oat Milk", amount:5}, {label:"Caramel Foam", amount:25}]
   function extraCharges(product, opts) {
     const out = [];
     product.options.forEach((gid) => {
@@ -87,10 +109,10 @@
       if (!g) return;
       if (g.type === "single") {
         const c = g.choices.find((x) => x.id === opts[gid]);
-        if (c && c.price) out.push({ label: c.label, amount: c.price });
+        if (c && c.price) out.push({ label: L(c.label), amount: c.price });
       } else if (g.type === "multi") {
-        (opts[gid] || []).forEach((id) => { const c = g.choices.find((x) => x.id === id); if (c && c.price) out.push({ label: c.label, amount: c.price }); });
-      } else if (g.type === "toggle" && opts[gid] && g.price) out.push({ label: g.label, amount: g.price });
+        (opts[gid] || []).forEach((id) => { const c = g.choices.find((x) => x.id === id); if (c && c.price) out.push({ label: L(c.label), amount: c.price }); });
+      } else if (g.type === "toggle" && opts[gid] && g.price) out.push({ label: L(g.label), amount: g.price });
     });
     return out;
   }
@@ -115,7 +137,10 @@
   /* ---------------- State ---------------- */
   const state = {
     cart: load(STORAGE.cart, []).filter((it) => productById(it.productId) && it.qty > 0),
-    checkout: load(STORAGE.checkout, { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "" }),
+    checkout: Object.assign(
+      { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "" },
+      load(STORAGE.checkout, {})
+    ),
     sentAwaiting: false,
   };
   const persistCart = () => save(STORAGE.cart, state.cart);
@@ -131,10 +156,10 @@
       if (idx > -1) { state.cart.splice(idx, 1); insertAt = idx; }
     }
     const existing = state.cart.find((i) => i.key === key);
-    if (existing) existing.qty += qty; // same product + same customisation → merge
+    if (existing) existing.qty = Math.min(99, existing.qty + qty); // same product + same choices → one line
     else state.cart.splice(insertAt, 0, { key, productId, options: norm, qty });
     persistCart();
-    updateCartBadges(true);
+    updateCartBadge(true);
   }
   function setQty(key, qty) {
     const it = state.cart.find((i) => i.key === key);
@@ -142,73 +167,82 @@
     if (qty < 1) state.cart = state.cart.filter((i) => i.key !== key);
     else it.qty = Math.min(qty, 99);
     persistCart();
-    updateCartBadges();
+    updateCartBadge();
   }
   function removeItem(key) {
     state.cart = state.cart.filter((i) => i.key !== key);
     persistCart();
-    updateCartBadges();
+    updateCartBadge();
   }
 
-  /* ---------------- Static branding ---------------- */
+  /* ---------------- Mobile WhatsApp handling ---------------- */
+  // On phones, open WhatsApp in the same tab so the app launches straight away.
+  const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const waTargetAttr = () => (IS_MOBILE ? "" : 'target="_blank" rel="noopener"');
+
+  /* ---------------- Static text & branding ---------------- */
+  function applyStaticText() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    $$("[data-t]").forEach((el) => {
+      const vars = el.dataset.n ? { n: el.dataset.n } : undefined;
+      el.innerHTML = t(el.dataset.t, vars);
+    });
+    $$("[data-t-ph]").forEach((el) => (el.placeholder = t(el.dataset.tPh)));
+    $$("[data-tagline]").forEach((el) => (el.textContent = L(B.tagline)));
+    $$("[data-subline]").forEach((el) => (el.textContent = L(B.subline)));
+    $$("[data-brand-message]").forEach((el) => (el.textContent = L(B.brandMessage)));
+    $("[data-asap-note]").textContent = L(B.asapNote);
+    $("[data-cart-fab]").setAttribute("aria-label", t("nav.cart"));
+    $("[data-lang-toggle]").lang = lang === "ar" ? "en" : "ar";
+  }
   function applyBranding() {
     $$("[data-logo]").forEach((img) => {
       img.src = B.logo;
       img.addEventListener("error", () => { img.style.display = "none"; img.closest(".brand")?.classList.add("logo-missing"); }, { once: true });
     });
-    $$("[data-business-name]").forEach((el) => (el.textContent = B.name));
-    $$("[data-tagline]").forEach((el) => (el.textContent = B.tagline));
-    $$("[data-welcome-title]").forEach((el) => (el.textContent = B.welcomeTitle));
-    $$("[data-welcome-message]").forEach((el) => (el.textContent = B.welcomeMessage));
-    $$("[data-brand-message]").forEach((el) => (el.textContent = B.brandMessage));
     $$("[data-instagram]").forEach((a) => { a.href = B.instagramUrl; a.setAttribute("aria-label", `Instagram ${B.instagramHandle}`); });
     $$("[data-instagram-handle]").forEach((el) => (el.textContent = B.instagramHandle));
     $$("[data-whatsapp]").forEach((a) => { a.href = `https://wa.me/${B.whatsappNumber}`; if (IS_MOBILE) a.removeAttribute("target"); });
-    $$("[data-currency]").forEach((el) => (el.textContent = `${B.currency} / ${B.currencyArabic}`));
     $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
-    $("[data-asap-note]").textContent = B.asapNote;
-    if (B.heroImage) {
-      const m = $("[data-hero-media]");
-      m.style.backgroundImage = `url("${B.heroImage}")`;
-      m.classList.add("has-image");
-    }
   }
 
   /* ---------------- Menu ---------------- */
   function renderMenu() {
     $("[data-cat-tabs]").innerHTML = CFG.categories
-      .map((c, i) => `<button class="cat-tab ${i === 0 ? "active" : ""}" role="tab" data-cat="${esc(c.id)}">${esc(c.label)}</button>`)
+      .map((c, i) => `<button class="cat-tab ${i === 0 ? "active" : ""}" role="tab" data-cat="${esc(c.id)}">${esc(L(c.label))}</button>`)
       .join("");
     $("[data-menu]").innerHTML = CFG.categories
       .map((c) => {
         const products = CFG.products.filter((p) => p.category === c.id);
         return `
         <section class="menu-cat" id="cat-${esc(c.id)}" data-cat-section="${esc(c.id)}">
-          <div class="menu-cat-head"><h2>${esc(c.label)}</h2><p>${esc(c.subtitle || "")}</p></div>
+          <h2 class="menu-cat-title">${esc(L(c.label))}</h2>
           <div class="product-grid">${products.map(productCardHTML).join("")}</div>
         </section>`;
       })
       .join("");
+    watchCategoryTabs();
   }
   function productCardHTML(p) {
-    const notes = (p.tastingNotes || []).filter(Boolean);
+    const notes = (p.tastingNotes || []).map(L).filter(Boolean);
     return `
       <article class="product-card">
         <div class="product-media">
           ${mediaHTML(p)}
           <div class="size-badges">
-            <span class="badge">${ICONS.bottle}Volume: ${esc(p.volume)}</span>
-            <span class="badge">${ICONS.cup}${esc(p.servings)}</span>
+            <span class="badge">${ICONS.bottle}${esc(L(p.volume))}</span>
+            <span class="badge">${ICONS.cup}${esc(L(p.servings))}</span>
           </div>
         </div>
         <div class="product-body">
           <div class="product-top">
-            <h3 class="product-name">${esc(p.name)}</h3>
-            ${hasPrice(p) ? `<span class="price">${money(p.price)}</span>` : `<span class="price-tba">Price coming soon</span>`}
+            <h3 class="product-name">${esc(L(p.name))}</h3>
+            ${hasPrice(p) ? `<span class="price">${money(p.price)}</span>` : `<span class="price-tba">${esc(t("product.priceSoon"))}</span>`}
           </div>
-          <p class="product-desc">${esc(p.description)}</p>
-          ${notes.length ? `<p class="notes-label">Tasting Notes</p><div class="notes">${notes.map((n) => `<span class="note-chip">${esc(n)}</span>`).join("")}</div>` : ""}
-          <button class="btn btn-primary btn-block" data-customise="${esc(p.id)}">${p.options.length > 1 ? "Customise & Add" : "Add to Cart"}</button>
+          <p class="product-desc">${esc(L(p.description))}</p>
+          ${notes.length ? `<p class="notes-label">${esc(t("product.tasting"))}</p><div class="notes">${notes.map((n) => `<span class="note-chip">${esc(n)}</span>`).join("")}</div>` : ""}
+          <button class="btn btn-primary btn-block" data-customise="${esc(p.id)}">${esc(p.options.length > 1 ? t("product.customise") : t("product.add"))}</button>
         </div>
       </article>`;
   }
@@ -255,7 +289,7 @@
         <div class="opt-group">
           <label class="opt toggle-opt">
             <input type="checkbox" data-group="${gid}" ${opts[gid] ? "checked" : ""} />
-            <span class="opt-label"><span><span class="opt-title">${esc(g.label)}</span><br><span class="opt-meta">${esc(g.hint || "Optional")}</span></span></span>
+            <span class="opt-label"><span><span class="opt-title">${esc(L(g.label))}</span><br><span class="opt-meta">${esc(L(g.hint) || t("opt.optional"))}</span></span></span>
             <span class="opt-price extra">${plusMoney(g.price)}</span>
             <span class="switch" aria-hidden="true"></span>
           </label>
@@ -265,12 +299,12 @@
     const selected = isMulti ? opts[gid] || [] : [];
     const atMax = isMulti && selected.length >= g.max;
     const meta = isMulti
-      ? `${selected.length} of ${g.max} selected · ${esc(g.hint || "")}`
-      : g.required ? "Required · choose one" : "Optional";
+      ? `${t("opt.multiMeta", { n: selected.length, max: g.max })} · ${t("opt.multiHint", { max: g.max })}`
+      : g.required ? t("opt.required") : t("opt.optional");
     return `
       <div class="opt-group ${showErrors && missing ? "has-error" : ""}" data-group-wrap="${gid}">
-        <div class="opt-head"><span class="opt-title">${esc(g.label)}</span><span class="opt-meta ${g.required ? "req-tag" : ""}" ${isMulti ? 'aria-live="polite"' : ""}>${meta}</span></div>
-        <div class="opt-list ${g.choices.length >= 4 && !isMulti ? "two-col" : ""}" role="${isMulti ? "group" : "radiogroup"}" aria-label="${esc(g.label)}">
+        <div class="opt-head"><span class="opt-title">${esc(L(g.label))}</span><span class="opt-meta ${g.required ? "req-tag" : ""}" ${isMulti ? 'aria-live="polite"' : ""}>${esc(meta)}</span></div>
+        <div class="opt-list ${g.choices.length >= 4 && !isMulti ? "two-col" : ""}" role="${isMulti ? "group" : "radiogroup"}" aria-label="${esc(L(g.label))}">
           ${g.choices
             .map((c) => {
               const checked = isMulti ? selected.includes(c.id) : opts[gid] === c.id;
@@ -278,14 +312,14 @@
               return `
               <label class="opt ${disabled ? "disabled" : ""}">
                 <input type="${isMulti ? "checkbox" : "radio"}" name="opt-${gid}" value="${esc(c.id)}" data-group="${gid}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""} />
-                <span class="opt-label"><span class="opt-mark ${isMulti ? "square" : ""}"></span>${esc(c.label)}</span>
-                <span class="opt-price ${c.price ? "extra" : ""}">${c.price ? plusMoney(c.price) : isMulti ? "" : "No extra charge"}</span>
+                <span class="opt-label"><span class="opt-mark ${isMulti ? "square" : ""}"></span>${esc(L(c.label))}</span>
+                <span class="opt-price ${c.price ? "extra" : ""}">${c.price ? plusMoney(c.price) : isMulti ? "" : esc(t("opt.noExtra"))}</span>
               </label>`;
             })
             .join("")}
         </div>
-        ${isMulti && atMax ? `<p class="opt-meta" style="margin:8px 0 0">Maximum of ${g.max} reached — untick one to change.</p>` : ""}
-        ${showErrors && missing ? `<p class="opt-error">Please choose a ${esc(g.label.toLowerCase())}.</p>` : ""}
+        ${isMulti && atMax ? `<p class="opt-meta" style="margin:8px 0 0">${esc(t("opt.maxReached", { max: g.max }))}</p>` : ""}
+        ${showErrors && missing ? `<p class="opt-error">${esc(t("opt.missing", { label: L(g.label) }))}</p>` : ""}
       </div>`;
   }
 
@@ -294,35 +328,36 @@
     const scrollEl = $(".sheet-scroll");
     const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
     const lp = linePricing({ productId: p.id, options: sheet.opts, qty });
+    const plusBase = lp.basePending ? ` ${t("cart.plusBase")}` : "";
     $("[data-sheet-content]").innerHTML = `
       <div class="sheet-head">
         <div class="sheet-thumb">${mediaHTML(p)}</div>
         <div>
-          <h2 id="sheetTitle">${esc(p.name)}</h2>
-          <p>${esc(p.volume)} · ${esc(p.servings)}</p>
-          <p>${hasPrice(p) ? `Base price ${money(p.price)}` : "Base price coming soon"}</p>
+          <h2 id="sheetTitle">${esc(L(p.name))}</h2>
+          <p>${esc(L(p.volume))} · ${esc(L(p.servings))}</p>
+          <p>${hasPrice(p) ? `${esc(t("sheet.basePrice"))} ${money(p.price)}` : esc(t("sheet.basePriceSoon"))}</p>
         </div>
-        <button class="sheet-close" type="button" aria-label="Close" data-close-sheet>×</button>
+        <button class="sheet-close" type="button" aria-label="${esc(t("sheet.close"))}" data-close-sheet>×</button>
       </div>
       <div class="sheet-scroll">
         ${p.options.map(groupHTML).join("")}
         <div class="qty-row">
-          <span class="opt-title">Quantity</span>
+          <span class="opt-title">${esc(t("sheet.quantity"))}</span>
           <div class="qty">
-            <button type="button" data-sheet-qty="-1" aria-label="Decrease quantity" ${qty <= 1 ? "disabled" : ""}>−</button>
+            <button type="button" data-sheet-qty="-1" aria-label="${esc(t("cart.dec"))}" ${qty <= 1 ? "disabled" : ""}>−</button>
             <span aria-live="polite">${qty}</span>
-            <button type="button" data-sheet-qty="1" aria-label="Increase quantity" ${qty >= 99 ? "disabled" : ""}>+</button>
+            <button type="button" data-sheet-qty="1" aria-label="${esc(t("cart.inc"))}" ${qty >= 99 ? "disabled" : ""}>+</button>
           </div>
         </div>
       </div>
       <div class="sheet-foot">
         <div class="sheet-breakdown">
-          <div><span>Base price</span><span>${lp.basePending ? "Coming soon" : money(lp.base)}</span></div>
+          <div><span>${esc(t("sheet.basePrice"))}</span><span>${lp.basePending ? esc(t("product.priceSoon")) : money(lp.base)}</span></div>
           ${lp.extras.map((e) => `<div><span>${esc(e.label)}</span><span>${plusMoney(e.amount)}</span></div>`).join("")}
-          ${qty > 1 ? `<div><span>Per bottle</span><span>${money(lp.unit)}${lp.basePending ? " + base" : ""}</span></div>` : ""}
+          ${qty > 1 ? `<div><span>${esc(t("sheet.perBottle"))}</span><span>${money(lp.unit)}${esc(plusBase)}</span></div>` : ""}
         </div>
         <button class="btn btn-primary btn-block btn-lg" type="button" data-sheet-submit>
-          ${editKey ? "Update Item" : "Add to Cart"} · ${money(lp.total)}${lp.basePending ? " + base" : ""}
+          ${esc(editKey ? t("sheet.update") : t("sheet.add"))} · ${money(lp.total)}${esc(plusBase)}
         </button>
       </div>`;
     const s = $(".sheet-scroll");
@@ -339,7 +374,7 @@
     else if (g.type === "multi") {
       const set = new Set(sheet.opts[gid] || []);
       if (input.checked) {
-        if (set.size >= g.max) { input.checked = false; toast(`You can choose up to ${g.max} ${g.label.toLowerCase()} options.`); return; }
+        if (set.size >= g.max) { input.checked = false; toast(t("opt.maxToast", { max: g.max })); return; }
         set.add(input.value);
       } else set.delete(input.value);
       sheet.opts[gid] = Array.from(set);
@@ -359,44 +394,43 @@
     }
     addToCart(p.id, opts, qty, editKey);
     closeSheet();
-    if (editKey) { toast("Item updated"); renderCart(); }
-    else toast(`${p.name} added to your cart`);
+    if (editKey) { toast(t("toast.updated")); renderCart(); }
+    else toast(t("toast.added", { name: L(p.name) }));
   }
 
   /* ---------------- Cart ---------------- */
   function optionSummaryHTML(item) {
     const p = productById(item.productId);
-    const rows = [{ label: "Size", value: `${p.volume} · ${p.servings}`, price: 0 }, ...describeOptions(p, item.options)];
+    const rows = [{ label: t("cart.size"), value: `${L(p.volume)} · ${L(p.servings)}` }, ...describeOptions(p, item.options)];
     return `<ul class="opt-summary">${rows
       .map((r) => `<li><span class="k">${esc(r.label)}</span><span>${esc(r.value)}</span></li>`)
       .join("")}</ul>`;
   }
   function priceLinesHTML(lp, qty) {
     return `<div class="price-lines">
-      <div><span>Base price</span><span>${lp.basePending ? "Coming soon" : money(lp.base)}</span></div>
+      <div><span>${esc(t("sheet.basePrice"))}</span><span>${lp.basePending ? esc(t("product.priceSoon")) : money(lp.base)}</span></div>
       ${lp.extras.map((e) => `<div><span>${esc(e.label)}</span><span>${plusMoney(e.amount)}</span></div>`).join("")}
-      <div><span>Price per bottle × ${qty}</span><span>${money(lp.unit)}${lp.basePending ? " + base" : ""}</span></div>
+      <div><span>${esc(t("cart.perBottleX", { n: qty }))}</span><span>${money(lp.unit)}${lp.basePending ? " " + esc(t("cart.plusBase")) : ""}</span></div>
     </div>`;
   }
-  function totalsHTML(t) {
+  function totalsHTML(tt) {
     return `
-      <div class="summary-row"><span>Products (base prices)</span><span>${t.pending ? (t.base ? money(t.base) + " + pending" : "Coming soon") : money(t.base)}</span></div>
-      <div class="summary-row"><span>Additional charges</span><span>${money(t.extras)}</span></div>
-      <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
-      ${t.pending ? `<p class="pending-note">Some base prices have not been set yet, so the total shows add-ons only.</p>` : ""}`;
+      <div class="summary-row"><span>${esc(t("cart.baseTotal"))}</span><span>${tt.pending ? (tt.base ? money(tt.base) + " +" : esc(t("product.priceSoon"))) : money(tt.base)}</span></div>
+      <div class="summary-row"><span>${esc(t("cart.extras"))}</span><span>${money(tt.extras)}</span></div>
+      <div class="summary-row total"><span>${esc(t("cart.total"))}</span><span>${money(tt.total)}</span></div>
+      ${tt.pending ? `<p class="pending-note">${esc(t("cart.pending"))}</p>` : ""}`;
   }
   function renderCart() {
     const root = $("[data-cart]");
     if (!state.cart.length) {
       root.innerHTML = `
         <div class="card empty">
-          <h2>Your cart is empty</h2>
-          <p>Explore our coffee and matcha, crafted by the litre.</p>
-          <a href="#menu" class="btn btn-primary">Browse the Menu</a>
+          <h2>${esc(t("cart.emptyTitle"))}</h2>
+          <p>${esc(t("cart.emptyText"))}</p>
+          <a href="#menu" class="btn btn-primary">${esc(t("cart.browse"))}</a>
         </div>`;
       return;
     }
-    const t = cartTotals();
     root.innerHTML = `
       <div class="cart-list">
         ${state.cart
@@ -407,20 +441,20 @@
               <div class="cart-thumb">${mediaHTML(lp.product)}</div>
               <div>
                 <div class="cart-item-head">
-                  <h3 class="cart-item-name">${esc(lp.product.name)}</h3>
-                  <span class="cart-line-total">${money(lp.total)}${lp.basePending ? "<br><small class='price-tba'>+ base price</small>" : ""}</span>
+                  <h3 class="cart-item-name">${esc(L(lp.product.name))}</h3>
+                  <span class="cart-line-total">${money(lp.total)}${lp.basePending ? `<br><small class='price-tba'>${esc(t("cart.plusBase"))}</small>` : ""}</span>
                 </div>
                 ${optionSummaryHTML(it)}
                 ${priceLinesHTML(lp, it.qty)}
                 <div class="cart-actions">
                   <div class="qty">
-                    <button type="button" data-qty="-1" aria-label="Decrease quantity">−</button>
+                    <button type="button" data-qty="-1" aria-label="${esc(t("cart.dec"))}">−</button>
                     <span>${it.qty}</span>
-                    <button type="button" data-qty="1" aria-label="Increase quantity" ${it.qty >= 99 ? "disabled" : ""}>+</button>
+                    <button type="button" data-qty="1" aria-label="${esc(t("cart.inc"))}" ${it.qty >= 99 ? "disabled" : ""}>+</button>
                   </div>
                   <div class="links">
-                    ${lp.product.options.length ? `<button type="button" class="link-btn" data-edit>Edit</button>` : ""}
-                    <button type="button" class="link-btn" data-remove>Remove</button>
+                    ${lp.product.options.length ? `<button type="button" class="link-btn" data-edit>${esc(t("cart.edit"))}</button>` : ""}
+                    <button type="button" class="link-btn" data-remove>${esc(t("cart.remove"))}</button>
                   </div>
                 </div>
               </div>
@@ -429,44 +463,63 @@
           .join("")}
       </div>
       <div class="card summary-card">
-        ${totalsHTML(t)}
+        ${totalsHTML(cartTotals())}
         <div class="stack-actions">
-          <a href="#checkout" class="btn btn-primary btn-lg btn-block">Continue to Checkout</a>
-          <a href="#menu" class="btn btn-ghost btn-block">+ Add More Products</a>
+          <a href="#checkout" class="btn btn-primary btn-lg btn-block">${esc(t("cart.checkout"))}</a>
+          <a href="#menu" class="btn btn-ghost btn-block">${esc(t("cart.addMore"))}</a>
         </div>
       </div>`;
   }
 
-  function updateCartBadges(bump) {
-    const t = cartTotals();
-    $$("[data-cart-count]").forEach((el) => {
-      el.textContent = t.count;
-      el.hidden = t.count === 0;
-      if (bump) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
-    });
-    $("[data-cart-bar-count]").textContent = t.count;
-    $("[data-cart-bar-total]").textContent = money(t.total) + (t.pending ? " + base" : "");
-    updateCartBar();
+  function updateCartBadge(bump) {
+    const tt = cartTotals();
+    const el = $("[data-cart-count]");
+    el.textContent = tt.count;
+    el.hidden = tt.count === 0;
+    if (bump) {
+      const fab = $("[data-cart-fab]");
+      fab.classList.remove("bump"); void fab.offsetWidth; fab.classList.add("bump");
+    }
+    updateCartFab();
   }
-  function updateCartBar() {
-    const show = state.cart.length > 0 && ["home", "menu"].includes(currentView);
-    $("[data-cart-bar]").hidden = !show;
-    document.body.classList.toggle("has-cart-bar", show);
+  function updateCartFab() {
+    $("[data-cart-fab]").hidden = !["home"].includes(currentView);
   }
 
   /* ---------------- Checkout ---------------- */
   const form = $("#checkoutForm");
+  const OTHER_AREA = "__other";
+  const PAYMENTS = (B.paymentMethods || []).filter((p) => p && p.id);
+  const areaValue = (a) => (typeof a === "object" ? a.en : a); // stored value stays the same in both languages
+  const areaText = (c) => {
+    if (c.area === OTHER_AREA) return (c.areaOther || "").trim();
+    const a = (B.deliveryAreas || []).find((x) => areaValue(x) === c.area);
+    return a ? L(a) : c.area || "";
+  };
+  const paymentLabel = (c) => L((PAYMENTS.find((p) => p.id === c.payment) || {}).label) || "—";
 
+  function buildFormOptions() {
+    const sel = form.elements.area;
+    sel.innerHTML =
+      `<option value="">${esc(t("co.areaChoose"))}</option>` +
+      (B.deliveryAreas || []).map((a) => `<option value="${esc(areaValue(a))}">${esc(L(a))}</option>`).join("") +
+      `<option value="${OTHER_AREA}">${esc(t("co.areaOther"))}</option>`;
+    $("[data-payment-options]").closest("fieldset").hidden = !PAYMENTS.length;
+    $("[data-payment-options]").innerHTML = PAYMENTS.map((p) => `
+      <label class="choice-card">
+        <input type="radio" name="payment" value="${esc(p.id)}" />
+        <span class="choice-card-body"><span class="choice-title">${esc(L(p.label))}</span></span>
+      </label>`).join("");
+  }
   function fillForm() {
     const c = state.checkout;
     ["fullName", "phone", "area", "areaOther", "notes", "scheduleDate", "scheduleTime"].forEach((n) => (form.elements[n].value = c[n] || ""));
     if (form.elements.area.value !== (c.area || "")) form.elements.area.value = "";
-    syncAreaUI();
     $$('input[name="timing"]', form).forEach((r) => (r.checked = r.value === c.timing));
     const pm = PAYMENTS.length === 1 ? PAYMENTS[0].id : c.payment;
     $$('input[name="payment"]', form).forEach((r) => (r.checked = r.value === pm));
     c.payment = PAYMENTS.some((p) => p.id === pm) ? pm : "";
-    form.elements.scheduleDate.min = localDateStr(new Date());
+    syncAreaUI();
     syncTimingUI();
   }
   function readForm() {
@@ -476,28 +529,8 @@
     c.payment = ($('input[name="payment"]:checked', form) || {}).value || "";
     persistCheckout();
   }
-  const PAYMENTS = (B.paymentMethods || []).filter((p) => p && p.id);
-  const paymentLabel = (c) => (PAYMENTS.find((p) => p.id === c.payment) || {}).label || "—";
-  function buildPaymentOptions() {
-    $("[data-payment-options]").closest("fieldset").hidden = !PAYMENTS.length;
-    $("[data-payment-options]").innerHTML = PAYMENTS.map((p) => `
-      <label class="choice-card">
-        <input type="radio" name="payment" value="${esc(p.id)}" />
-        <span class="choice-card-body">
-          <span class="choice-title">${esc(p.label)}</span>
-          ${p.note ? `<span class="choice-note">${esc(p.note)}</span>` : ""}
-        </span>
-      </label>`).join("");
-  }
-  const OTHER_AREA = "__other";
-  const areaText = (c) => (c.area === OTHER_AREA ? (c.areaOther || "").trim() : c.area || "");
-  function buildAreaOptions() {
-    const sel = form.elements.area;
-    sel.insertAdjacentHTML("beforeend", (B.deliveryAreas || []).map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("") + `<option value="${OTHER_AREA}">Other (type your area)</option>`);
-  }
   function syncAreaUI() {
-    const other = form.elements.area.value === OTHER_AREA;
-    $("[data-area-other]").hidden = !other;
+    $("[data-area-other]").hidden = form.elements.area.value !== OTHER_AREA;
   }
   function syncTimingUI() {
     const timing = ($('input[name="timing"]:checked', form) || {}).value;
@@ -514,139 +547,134 @@
   }
   function validateCheckout(c) {
     const errors = {};
-    if (c.fullName.trim().length < 2) errors.fullName = "Please enter your full name.";
+    if (c.fullName.trim().length < 2) errors.fullName = t("err.name");
     const digits = c.phone.replace(/\D/g, "");
-    if (!c.phone.trim()) errors.phone = "Please enter your phone number.";
-    else if (!/^[+\d\s()-]+$/.test(c.phone.trim()) || digits.length < 8 || digits.length > 15)
-      errors.phone = "Please enter a valid phone number, e.g. 5555 5555.";
-    if (!c.area) errors.area = "Please choose your delivery area.";
-    else if (c.area === OTHER_AREA && (c.areaOther || "").trim().length < 2) errors.area = "Please type your area.";
-    if (PAYMENTS.length && !PAYMENTS.some((p) => p.id === c.payment)) errors.payment = "Please choose a payment method.";
-    if (!c.timing) errors.timing = "Please choose when you would like your order.";
+    if (!c.phone.trim()) errors.phone = t("err.phone");
+    else if (!/^[+\d\s()-]+$/.test(c.phone.trim()) || digits.length < 8 || digits.length > 15) errors.phone = t("err.phoneBad");
+    if (!c.area) errors.area = t("err.area");
+    else if (c.area === OTHER_AREA && (c.areaOther || "").trim().length < 2) errors.area = t("err.areaOther");
+    if (!c.timing) errors.timing = t("err.timing");
     else if (c.timing === "schedule") {
       const dt = scheduledDate(c);
       const minTime = new Date(Date.now() + (B.minScheduleLeadMinutes || 0) * 60000);
-      if (!c.scheduleDate || !c.scheduleTime) errors.timing = "Please choose both a date and a time for your scheduled order.";
-      else if (!dt) errors.timing = "Please choose a valid date and time.";
-      else if (dt < new Date()) errors.timing = "That date and time has already passed. Please choose a future time.";
-      else if (dt < minTime) errors.timing = `Please choose a time at least ${B.minScheduleLeadMinutes} minutes from now so we can prepare your order.`;
+      if (!c.scheduleDate || !c.scheduleTime) errors.timing = t("err.scheduleBoth");
+      else if (!dt) errors.timing = t("err.scheduleBad");
+      else if (dt < new Date()) errors.timing = t("err.past");
+      else if (dt < minTime) errors.timing = t("err.lead", { n: B.minScheduleLeadMinutes });
     }
+    if (PAYMENTS.length && !PAYMENTS.some((p) => p.id === c.payment)) errors.payment = t("err.payment");
     return errors;
   }
-  function showErrors(errors) {
+  function showErrors(errors, scroll = true) {
     $$("[data-error-for]", form).forEach((el) => {
       const k = el.dataset.errorFor;
       el.textContent = errors[k] || "";
       el.closest(".field")?.classList.toggle("invalid", !!errors[k]);
     });
     const first = Object.keys(errors)[0];
-    if (first) {
+    if (first && scroll) {
       const el = first === "timing" || first === "payment" ? $(`[data-error-for="${first}"]`, form).closest("fieldset") : form.elements[first];
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       if (first !== "timing" && first !== "payment") setTimeout(() => el.focus({ preventScroll: true }), 300);
     }
   }
-  function timingText(c, long) {
-    if (c.timing === "asap") return long ? `As Soon As Possible\n(${B.asapNote})` : "As Soon As Possible";
+  function timingText(c, withNote) {
+    if (c.timing === "asap") return withNote ? `${t("timing.asap")}\n(${L(B.asapNote)})` : t("timing.asap");
     const dt = scheduledDate(c);
     if (!dt) return "—";
-    const date = dt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    const time = dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    return `Scheduled: ${date} at ${time}`;
+    const locale = lang === "ar" ? "ar-QA-u-nu-latn" : "en-GB";
+    const date = dt.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const time = dt.toLocaleTimeString(lang === "ar" ? "ar-QA-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" });
+    return t("timing.scheduled", { date, time });
   }
 
   /* ---------------- Review & WhatsApp ---------------- */
   function buildWhatsAppMessage() {
     const c = state.checkout;
-    const t = cartTotals();
-    const L = [];
+    const tt = cartTotals();
+    const out = [];
     const line = "━━━━━━━━━━━━━━━";
-    L.push(`*NEW ORDER — ${B.name.toUpperCase()}*`);
-    L.push(line, "");
-    L.push("*CUSTOMER DETAILS*");
-    L.push(`Name: ${c.fullName.trim()}`);
-    L.push(`Phone: ${c.phone.trim()}`);
-    L.push(`Area: ${areaText(c)}`);
-    L.push(`Timing: ${timingText(c, false)}`);
-    if (c.timing === "asap") L.push(`_(${B.asapNote})_`);
-    L.push("", line, "");
-    L.push("*ORDER ITEMS*");
+    out.push(`*${t("wa.title")}*`, line, "");
+    out.push(`*${t("wa.customer")}*`);
+    out.push(`${t("wa.name")}: ${c.fullName.trim()}`);
+    out.push(`${t("wa.phone")}: ${c.phone.trim()}`);
+    out.push(`${t("wa.area")}: ${areaText(c)}`);
+    out.push(`${t("wa.timing")}: ${timingText(c, false)}`);
+    if (c.timing === "asap") out.push(`_(${L(B.asapNote)})_`);
+    out.push("", line, "");
+    out.push(`*${t("wa.items")}*`);
     state.cart.forEach((it, i) => {
       const lp = linePricing(it);
       const p = lp.product;
       const cat = CFG.categories.find((x) => x.id === p.category);
-      L.push("");
-      L.push(`*${i + 1}. ${p.name}* × ${it.qty}`);
-      L.push(`   • Category: ${cat ? cat.label : p.category}`);
-      L.push(`   • Size: ${p.volume} (${p.servings})`);
+      const pb = lp.basePending ? t("wa.plusBase") : "";
+      out.push("");
+      out.push(`*${i + 1}. ${L(p.name)}* × ${it.qty}`);
+      out.push(`   • ${t("wa.category")}: ${cat ? L(cat.label) : p.category}`);
+      out.push(`   • ${t("wa.size")}: ${L(p.volume)} (${L(p.servings)})`);
       describeOptions(p, it.options).forEach((r) => {
         let v = r.value;
-        if (r.items) v = r.items.length ? r.items.map((x) => `${x.label} (+${money(x.price)})`).join(", ") : "None";
-        else if (r.price) v += ` (+${money(r.price)})`;
-        L.push(`   • ${r.label}: ${v}`);
+        if (r.items) v = r.items.length ? r.items.map((x) => `${L(x.label)} (${plusMoney(x.price)})`).join(lang === "ar" ? "، " : ", ") : t("none");
+        else if (r.price) v += ` (${plusMoney(r.price)})`;
+        out.push(`   • ${r.label}: ${v}`);
       });
-      L.push(`   • Base price: ${lp.basePending ? "To be confirmed" : money(lp.base)}`);
-      L.push(`   • Additional charges (per bottle): +${money(lp.extrasTotal)}`);
-      L.push(`   • Price per bottle: ${money(lp.unit)}${lp.basePending ? " + base price" : ""}`);
-      L.push(`   • Item total: ${money(lp.total)}${lp.basePending ? " + base price" : ""}`);
+      out.push(`   • ${t("wa.base")}: ${lp.basePending ? t("wa.baseTbc") : money(lp.base)}`);
+      out.push(`   • ${t("wa.extrasPer")}: ${plusMoney(lp.extrasTotal)}`);
+      out.push(`   • ${t("wa.perBottle")}: ${money(lp.unit)}${pb}`);
+      out.push(`   • ${t("wa.itemTotal")}: ${money(lp.total)}${pb}`);
     });
-    L.push("", line, "");
-    L.push("*ADDITIONAL NOTES / SPECIAL REQUESTS*");
-    L.push(c.notes.trim() ? c.notes.trim() : "None");
-    L.push("", line, "");
-    L.push("*PRICE SUMMARY*");
-    L.push(`Products (base): ${t.pending ? "Some prices to be confirmed" + (t.base ? ` (${money(t.base)} known)` : "") : money(t.base)}`);
-    L.push(`Additional charges: ${money(t.extras)}`);
-    L.push(`*TOTAL: ${money(t.total)}${t.pending ? " + pending base prices" : ""}*`);
-    if (PAYMENTS.length) L.push(`Payment: ${paymentLabel(c)}`);
-    L.push("", "Thank you! Please confirm my order.");
-    return L.join("\n");
+    out.push("", line, "");
+    out.push(`*${t("wa.notes")}*`);
+    out.push(c.notes.trim() ? c.notes.trim() : t("none"));
+    out.push("", line, "");
+    out.push(`*${t("wa.summary")}*`);
+    out.push(`${t("wa.baseSum")}: ${tt.pending ? t("wa.someTbc") + (tt.base ? ` (${money(tt.base)})` : "") : money(tt.base)}`);
+    out.push(`${t("wa.extras")}: ${money(tt.extras)}`);
+    out.push(`*${t("wa.total")}: ${money(tt.total)}${tt.pending ? t("wa.pendingBase") : ""}*`);
+    if (PAYMENTS.length) out.push(`${t("wa.payment")}: ${paymentLabel(c)}`);
+    out.push("", t("wa.thanks"));
+    return out.join("\n");
   }
-  // On phones, open WhatsApp in the same tab so the app launches straight away
-  // (a new tab triggers an extra "Open link?" prompt in some in-app browsers).
-  const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-  const waTargetAttr = () => (IS_MOBILE ? "" : 'target="_blank" rel="noopener"');
   const whatsappUrl = () => `https://wa.me/${B.whatsappNumber}?text=${encodeURIComponent(buildWhatsAppMessage())}`;
 
   function renderReview() {
     const c = state.checkout;
-    const t = cartTotals();
     const root = $("[data-review]");
     if (state.sentAwaiting) {
       root.innerHTML = `
         <div class="card sent-panel">
-          <h2>WhatsApp should now be open</h2>
-          <p>Your order message is ready in WhatsApp. <strong>Your order is only placed once you press Send in WhatsApp.</strong></p>
+          <h2>${esc(t("sent.title"))}</h2>
+          <p>${t("sent.text")}</p>
           <div class="stack-actions">
-            <a class="btn btn-whatsapp btn-lg btn-block" href="${esc(whatsappUrl())}" ${waTargetAttr()} data-wa-confirm>Open WhatsApp Again</a>
-            <button class="btn btn-primary btn-block" type="button" data-start-new>I've Sent My Order — Start a New One</button>
-            <button class="btn btn-ghost btn-block" type="button" data-back-edit>← Go Back and Edit My Order</button>
+            <a class="btn btn-whatsapp btn-lg btn-block" href="${esc(whatsappUrl())}" ${waTargetAttr()} data-wa-confirm>${esc(t("sent.again"))}</a>
+            <button class="btn btn-primary btn-block" type="button" data-start-new>${esc(t("sent.new"))}</button>
+            <button class="btn btn-ghost btn-block" type="button" data-back-edit>${esc(t("sent.back"))}</button>
           </div>
         </div>`;
       return;
     }
     root.innerHTML = `
       <div class="card review-section">
-        <div class="review-section-head"><h2>Customer Information</h2><a href="#checkout" class="link-btn">Edit</a></div>
+        <div class="review-section-head"><h2>${esc(t("rv.customer"))}</h2><a href="#checkout" class="link-btn">${esc(t("rv.edit"))}</a></div>
         <dl class="kv">
-          <dt>Full Name</dt><dd>${esc(c.fullName)}</dd>
-          <dt>Phone Number</dt><dd>${esc(c.phone)}</dd>
-          <dt>Delivery Area</dt><dd>${esc(areaText(c))}</dd>
-          <dt>Order Timing</dt><dd>${esc(timingText(c, true))}</dd>
-          ${PAYMENTS.length ? `<dt>Payment</dt><dd>${esc(paymentLabel(c))}</dd>` : ""}
+          <dt>${esc(t("rv.name"))}</dt><dd>${esc(c.fullName)}</dd>
+          <dt>${esc(t("rv.phone"))}</dt><dd dir="ltr" class="ltr-val">${esc(c.phone)}</dd>
+          <dt>${esc(t("rv.area"))}</dt><dd>${esc(areaText(c))}</dd>
+          <dt>${esc(t("rv.timing"))}</dt><dd>${esc(timingText(c, true))}</dd>
+          ${PAYMENTS.length ? `<dt>${esc(t("rv.payment"))}</dt><dd>${esc(paymentLabel(c))}</dd>` : ""}
         </dl>
       </div>
 
       <div class="card review-section">
-        <div class="review-section-head"><h2>Order Details</h2><a href="#cart" class="link-btn">Edit</a></div>
+        <div class="review-section-head"><h2>${esc(t("rv.order"))}</h2><a href="#cart" class="link-btn">${esc(t("rv.edit"))}</a></div>
         ${state.cart
           .map((it) => {
             const lp = linePricing(it);
             return `
             <div class="review-item">
               <div class="cart-item-head">
-                <h3 class="cart-item-name">${esc(lp.product.name)} <span class="opt-meta">× ${it.qty}</span></h3>
-                <span class="cart-line-total">${money(lp.total)}${lp.basePending ? " + base" : ""}</span>
+                <h3 class="cart-item-name">${esc(L(lp.product.name))} <span class="opt-meta">× ${it.qty}</span></h3>
+                <span class="cart-line-total">${money(lp.total)}${lp.basePending ? " +" : ""}</span>
               </div>
               ${optionSummaryHTML(it)}
               ${priceLinesHTML(lp, it.qty)}
@@ -656,54 +684,65 @@
       </div>
 
       <div class="card review-section">
-        <div class="review-section-head"><h2>Additional Notes</h2><a href="#checkout" class="link-btn">Edit</a></div>
-        <p class="notes-box">${c.notes.trim() ? esc(c.notes.trim()) : "<em>No additional notes.</em>"}</p>
+        <div class="review-section-head"><h2>${esc(t("rv.notes"))}</h2><a href="#checkout" class="link-btn">${esc(t("rv.edit"))}</a></div>
+        <p class="notes-box">${c.notes.trim() ? esc(c.notes.trim()) : `<em>${esc(t("rv.noNotes"))}</em>`}</p>
       </div>
 
       <div class="card review-section summary-card">
-        <div class="review-section-head"><h2>Price Breakdown</h2></div>
-        ${totalsHTML(t)}
+        <div class="review-section-head"><h2>${esc(t("rv.prices"))}</h2></div>
+        ${totalsHTML(cartTotals())}
         <div class="stack-actions">
           <a class="btn btn-whatsapp btn-lg btn-block" href="${esc(whatsappUrl())}" ${waTargetAttr()} data-wa-confirm>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Z"/></svg>
-            Confirm Order via WhatsApp
+            ${esc(t("rv.confirm"))}
           </a>
-          <a href="#cart" class="btn btn-ghost btn-block">← Back to Edit Order</a>
+          <a href="#cart" class="btn btn-ghost btn-block">${esc(t("rv.backEdit"))}</a>
         </div>
-        <p class="disclaimer">This opens WhatsApp with your order filled in. Your order is placed only after you press <strong>Send</strong> in WhatsApp.</p>
+        <p class="disclaimer">${t("rv.disclaimer")}</p>
       </div>`;
   }
 
   /* ---------------- Router ---------------- */
   let currentView = "home";
   function route() {
-    const [view, sub] = (location.hash.replace(/^#/, "") || "home").split("/");
+    const view = (location.hash.replace(/^#/, "") || "home").split("/")[0];
     let target = ["home", "menu", "cart", "checkout", "review"].includes(view) ? view : "home";
+    const scrollToMenu = target === "menu";
+    if (target === "menu") target = "home"; // the menu lives on the home page
 
-    if ((target === "checkout" || target === "review") && !state.cart.length) {
-      if (location.hash !== "#cart") { location.replace("#cart"); return; }
-    }
-    if (target === "review" && Object.keys(validateCheckout(state.checkout)).length) {
-      location.replace("#checkout");
-      return;
-    }
+    if ((target === "checkout" || target === "review") && !state.cart.length) { location.replace("#cart"); return; }
+    if (target === "review" && Object.keys(validateCheckout(state.checkout)).length) { location.replace("#checkout"); return; }
     if (target !== "review") state.sentAwaiting = false;
 
     if (target !== currentView) {
       $$("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== target));
-      window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+      if (!scrollToMenu) window.scrollTo({ top: 0, behavior: "auto" });
     }
     currentView = target;
-    $$("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === target));
 
     if (target === "cart") renderCart();
-    if (target === "checkout") { fillForm(); showErrors({}); }
+    if (target === "checkout") { fillForm(); showErrors({}, false); }
     if (target === "review") renderReview();
-    if (target === "menu" && sub) {
-      requestAnimationFrame(() => $(`#cat-${CSS.escape(sub)}`)?.scrollIntoView({ behavior: "smooth" }));
-    }
-    updateCartBar();
+    if (scrollToMenu) requestAnimationFrame(() => $("#menu").scrollIntoView({ behavior: "smooth" }));
+    updateCartFab();
     observeReveals();
+  }
+
+  // Re-render everything after a language switch (keeps cart, form and scroll position).
+  function setLanguage(next) {
+    if (!TEXT[next] || next === lang) return;
+    const y = window.scrollY;
+    if (currentView === "checkout") readForm();
+    lang = next;
+    save(STORAGE.lang, lang);
+    applyStaticText();
+    buildFormOptions();
+    renderMenu();
+    if (sheet) renderSheet();
+    if (currentView === "cart") renderCart();
+    if (currentView === "checkout") { fillForm(); showErrors({}, false); }
+    if (currentView === "review") renderReview();
+    window.scrollTo({ top: y, behavior: "auto" });
   }
 
   /* ---------------- UI niceties ---------------- */
@@ -726,20 +765,35 @@
     }, { threshold: 0.12 });
     els.forEach((e) => revealObserver.observe(e));
   }
+  let tabObserver;
   function watchCategoryTabs() {
     if (!("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver((entries) => {
+    if (tabObserver) tabObserver.disconnect();
+    tabObserver = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
-        if (en.isIntersecting) $$(".cat-tab").forEach((t) => t.classList.toggle("active", t.dataset.cat === en.target.dataset.catSection));
+        if (en.isIntersecting) $$(".cat-tab").forEach((b) => b.classList.toggle("active", b.dataset.cat === en.target.dataset.catSection));
       });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    $$("[data-cat-section]").forEach((s) => io.observe(s));
+    $$("[data-cat-section]").forEach((s) => tabObserver.observe(s));
+  }
+
+  // Clear a field's error as soon as the customer fixes it.
+  function clearFixedError(e) {
+    const name = e.target.name || "";
+    const key = name === "timing" || name.startsWith("schedule") ? "timing" : name === "areaOther" ? "area" : name;
+    const el = $(`[data-error-for="${key}"]`, form);
+    if (el && el.textContent) {
+      const errs = validateCheckout(state.checkout);
+      el.textContent = errs[key] || "";
+      el.closest(".field")?.classList.toggle("invalid", !!errs[key]);
+    }
   }
 
   /* ---------------- Events ---------------- */
   function bindEvents() {
     window.addEventListener("hashchange", route);
     window.addEventListener("scroll", () => $("#siteHeader").classList.toggle("scrolled", window.scrollY > 8), { passive: true });
+    $("[data-lang-toggle]").addEventListener("click", () => setLanguage(lang === "ar" ? "en" : "ar"));
 
     // Menu
     $("[data-menu]").addEventListener("click", (e) => {
@@ -773,34 +827,28 @@
       const q = e.target.closest("[data-qty]");
       if (q) {
         const next = it.qty + Number(q.dataset.qty);
-        if (next < 1) { removeItem(key); toast("Item removed"); }
+        if (next < 1) { removeItem(key); toast(t("toast.removed")); }
         else setQty(key, next);
         renderCart();
       }
-      if (e.target.closest("[data-remove]")) { removeItem(key); toast("Item removed"); renderCart(); }
+      if (e.target.closest("[data-remove]")) { removeItem(key); toast(t("toast.removed")); renderCart(); }
       if (e.target.closest("[data-edit]")) openSheet(it.productId, key);
     });
 
     // Checkout form
-    form.addEventListener("input", () => readForm());
+    form.addEventListener("input", (e) => { readForm(); clearFixedError(e); });
     form.addEventListener("change", (e) => {
       readForm();
-      if (e.target.name === "timing") { syncTimingUI(); }
+      clearFixedError(e);
+      if (e.target.name === "timing") syncTimingUI();
       if (e.target.name === "area") { syncAreaUI(); if (e.target.value === OTHER_AREA) form.elements.areaOther.focus(); }
-      const f = e.target.closest(".field");
-      if (f?.classList.contains("invalid") || e.target.name === "timing" || e.target.name?.startsWith("schedule")) {
-        const errs = validateCheckout(state.checkout);
-        const key = e.target.name === "timing" || e.target.name?.startsWith("schedule") ? "timing" : e.target.name;
-        const el = $(`[data-error-for="${key}"]`, form);
-        if (el && el.textContent) { el.textContent = errs[key] || ""; el.closest(".field")?.classList.toggle("invalid", !!errs[key]); }
-      }
     });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       readForm();
       const errors = validateCheckout(state.checkout);
       showErrors(errors);
-      if (Object.keys(errors).length) { toast("Please complete the highlighted fields."); return; }
+      if (Object.keys(errors).length) { toast(t("toast.fix")); return; }
       location.hash = "#review";
     });
 
@@ -808,26 +856,26 @@
     $("[data-review]").addEventListener("click", (e) => {
       const wa = e.target.closest("[data-wa-confirm]");
       if (wa) {
-        // Re-check details (e.g. scheduled time may have passed while the page was open).
+        // Re-check details (e.g. a scheduled time may have passed while the page was open).
         const errors = validateCheckout(state.checkout);
         if (!state.cart.length || Object.keys(errors).length) {
           e.preventDefault();
-          toast("Please review your details before confirming.");
+          toast(t("toast.review"));
           location.hash = "#checkout";
           setTimeout(() => showErrors(errors), 50);
           return;
         }
-        wa.href = whatsappUrl(); // always freshest
+        wa.href = whatsappUrl();
         state.sentAwaiting = true; // shown when the customer comes back from WhatsApp
         setTimeout(() => { renderReview(); window.scrollTo({ top: 0 }); }, 400);
       }
       if (e.target.closest("[data-start-new]")) {
         state.cart = []; persistCart();
-        state.checkout.notes = ""; state.checkout.timing = ""; state.checkout.scheduleDate = ""; state.checkout.scheduleTime = "";
+        Object.assign(state.checkout, { notes: "", timing: "", scheduleDate: "", scheduleTime: "" });
         persistCheckout();
         state.sentAwaiting = false;
-        updateCartBadges();
-        toast("Thank you! Ready for your next order.");
+        updateCartBadge();
+        toast(t("toast.thanks"));
         location.hash = "#home";
       }
       if (e.target.closest("[data-back-edit]")) { state.sentAwaiting = false; location.hash = "#cart"; }
@@ -835,19 +883,17 @@
 
     // Keep tabs in sync if the cart changes in another tab.
     window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE.cart) { state.cart = load(STORAGE.cart, []); updateCartBadges(); if (currentView === "cart") renderCart(); }
+      if (e.key === STORAGE.cart) { state.cart = load(STORAGE.cart, []); updateCartBadge(); if (currentView === "cart") renderCart(); }
     });
   }
 
   /* ---------------- Init ---------------- */
+  applyStaticText();
   applyBranding();
-  buildAreaOptions();
-  buildPaymentOptions();
+  buildFormOptions();
   renderMenu();
   bindEvents();
-  updateCartBadges();
+  updateCartBadge();
   route();
-  watchCategoryTabs();
-  // Expose a tiny API for testing / debugging in the console.
-  window.COMA = { state, cartTotals, buildWhatsAppMessage, whatsappUrl };
+  window.COMA = { state, cartTotals, buildWhatsAppMessage, whatsappUrl, setLanguage };
 })();
