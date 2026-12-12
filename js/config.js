@@ -106,6 +106,7 @@ window.COMA_CONFIG = {
       label: { ar: "فوم الماتشا", en: "Matcha Foam" },
       type: "multi", // choose zero up to "max"
       max: 2,
+      freeCount: 1, // the first foam is included in the price; each extra one costs its price
       choices: [
         { id: "caramel-sauce", label: { ar: "فوم صوص الكراميل", en: "Caramel Sauce Foam" }, price: 25 },
         { id: "vanilla-sauce", label: { ar: "فوم صوص الفانيلا", en: "Vanilla Sauce Foam" }, price: 25 },

@@ -84,6 +84,9 @@
   }
   const itemKey = (productId, opts) => `${productId}|${JSON.stringify(opts)}`;
 
+  // Price of each chosen option in a multi-choice group (the first `freeCount` are included).
+  const multiPrices = (g, chosen) => chosen.map((c, i) => (i < (g.freeCount || 0) ? 0 : c.price));
+
   // [{label, value, price, items?}] for each option group of a cart line
   function describeOptions(product, opts) {
     const rows = [];
@@ -95,7 +98,8 @@
         rows.push({ label: L(g.label), value: c ? L(c.label) : "—", price: c ? c.price : 0 });
       } else if (g.type === "multi") {
         const chosen = (opts[gid] || []).map((id) => g.choices.find((x) => x.id === id)).filter(Boolean);
-        rows.push({ label: L(g.label), value: chosen.length ? chosen.map((c) => L(c.label)).join(lang === "ar" ? "، " : ", ") : t("none"), price: chosen.reduce((s, c) => s + c.price, 0), items: chosen });
+        const prices = multiPrices(g, chosen);
+        rows.push({ label: L(g.label), value: chosen.length ? chosen.map((c) => L(c.label)).join(lang === "ar" ? "، " : ", ") : t("none"), price: prices.reduce((a, b) => a + b, 0), items: chosen.map((c, i) => ({ label: c.label, price: prices[i] })) });
       } else if (g.type === "toggle") {
         rows.push({ label: L(g.label), value: opts[gid] ? t("yes") : t("no"), price: opts[gid] ? g.price : 0 });
       }
@@ -111,7 +115,9 @@
         const c = g.choices.find((x) => x.id === opts[gid]);
         if (c && c.price) out.push({ label: L(c.label), amount: c.price });
       } else if (g.type === "multi") {
-        (opts[gid] || []).forEach((id) => { const c = g.choices.find((x) => x.id === id); if (c && c.price) out.push({ label: L(c.label), amount: c.price }); });
+        const chosen = (opts[gid] || []).map((id) => g.choices.find((x) => x.id === id)).filter(Boolean);
+        const prices = multiPrices(g, chosen);
+        chosen.forEach((c, i) => { if (prices[i]) out.push({ label: L(c.label), amount: prices[i] }); });
       } else if (g.type === "toggle" && opts[gid] && g.price) out.push({ label: L(g.label), amount: g.price });
     });
     return out;
@@ -294,8 +300,9 @@
     const isMulti = g.type === "multi";
     const selected = isMulti ? opts[gid] || [] : [];
     const atMax = isMulti && selected.length >= g.max;
+    const free = g.freeCount || 0;
     const meta = isMulti
-      ? `${t("opt.multiMeta", { n: selected.length, max: g.max })} · ${t("opt.multiHint", { max: g.max })}`
+      ? `${t("opt.multiMeta", { n: selected.length, max: g.max })} · ${free ? t("opt.freeHint", { max: g.max }) : t("opt.multiHint", { max: g.max })}`
       : g.required ? t("opt.required") : t("opt.optional");
     return `
       <div class="opt-group ${showErrors && missing ? "has-error" : ""}" data-group-wrap="${gid}">
@@ -305,11 +312,14 @@
             .map((c) => {
               const checked = isMulti ? selected.includes(c.id) : opts[gid] === c.id;
               const disabled = isMulti && atMax && !checked;
+              // Included (free) while the customer is still within the free allowance.
+              const sel = isMulti ? g.choices.filter((x) => selected.includes(x.id)) : [];
+              const isFree = isMulti && free && (checked ? sel.findIndex((x) => x.id === c.id) < free : selected.length < free);
               return `
               <label class="opt ${disabled ? "disabled" : ""}">
                 <input type="${isMulti ? "checkbox" : "radio"}" name="opt-${gid}" value="${esc(c.id)}" data-group="${gid}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""} />
                 <span class="opt-label"><span class="opt-mark ${isMulti ? "square" : ""}"></span>${esc(L(c.label))}</span>
-                <span class="opt-price ${c.price ? "extra" : ""}">${c.price ? plusMoney(c.price) : isMulti ? "" : esc(t("opt.noExtra"))}</span>
+                <span class="opt-price ${c.price && !isFree ? "extra" : ""}">${isFree ? esc(t("opt.included")) : c.price ? plusMoney(c.price) : isMulti ? "" : esc(t("opt.noExtra"))}</span>
               </label>`;
             })
             .join("")}
@@ -610,7 +620,7 @@
       out.push(`   • ${t("wa.size")}: ${L(p.volume)} (${L(p.servings)})`);
       describeOptions(p, it.options).forEach((r) => {
         let v = r.value;
-        if (r.items) v = r.items.length ? r.items.map((x) => `${L(x.label)} (${plusMoney(x.price)})`).join(lang === "ar" ? "، " : ", ") : t("none");
+        if (r.items) v = r.items.length ? r.items.map((x) => `${L(x.label)} (${x.price ? plusMoney(x.price) : t("opt.included")})`).join(lang === "ar" ? "، " : ", ") : t("none");
         else if (r.price) v += ` (${plusMoney(r.price)})`;
         out.push(`   • ${r.label}: ${v}`);
       });
