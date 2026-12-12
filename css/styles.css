@@ -426,3 +426,7 @@ body[data-page="home"] .site-footer { display: none; }
 .view-menu { padding-top: 24px; }
 .site-footer { padding: 40px 0 calc(32px + env(safe-area-inset-bottom)); }
 .footer-inner { gap: 18px; }
+
+.hero-phrase { font-family: var(--font-display); font-size: clamp(24px, 6vw, 34px); margin: -16px 0 28px; color: var(--text); }
+html[lang="ar"] .hero-phrase { font-family: "Noto Naskh Arabic", serif; font-weight: 600; }
+body[data-page="home"] .site-header .brand { visibility: hidden; }
