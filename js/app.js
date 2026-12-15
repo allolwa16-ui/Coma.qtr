@@ -669,60 +669,38 @@
 
   /* ---------------- Review & WhatsApp ---------------- */
   function buildWhatsAppMessage() {
+    // Short on purpose: only what the business needs to prepare and deliver.
     const c = state.checkout;
     const tt = cartTotals();
-    const out = [];
-    const line = "━━━━━━━━━━━━━━━";
-    out.push(`*${t("wa.title")}*`, line, "");
-    out.push(`*${t("wa.customer")}*`);
+    const sep = lang === "ar" ? "، " : ", ";
+    const out = [`*${t("wa.title")}*`, ""];
     out.push(`${t("wa.name")}: ${c.fullName.trim()}`);
     out.push(`${t("wa.phone")}: ${c.phone.trim()}`);
     out.push(`${t("wa.area")}: ${areaText(c)}`);
     out.push(`${t("wa.timing")}: ${timingText(c, false)}`);
-    if (c.timing === "asap") out.push(`_(${L(B.asapNote)})_`);
-    const no = orderNo();
-    out.push(`${t("wa.orderNo")}: ${no}`);
-    if (isReward(no)) out.push(`*${t("wa.reward")}*`);
-    out.push("", line, "");
-    out.push(`*${t("wa.items")}*`);
-    state.cart.forEach((it, i) => {
+    out.push("", `*${t("wa.items")}*`);
+    state.cart.forEach((it) => {
       const lp = linePricing(it);
-      const p = lp.product;
-      const cat = CFG.categories.find((x) => x.id === p.category);
-      const pb = lp.basePending ? t("wa.plusBase") : "";
-      out.push("");
-      out.push(`*${i + 1}. ${L(p.name)}* × ${it.qty}`);
-      out.push(`   • ${t("wa.category")}: ${cat ? L(cat.label) : p.category}`);
-      out.push(`   • ${t("wa.size")}: ${L(p.volume)} (${L(p.servings)})`);
-      describeOptions(p, it.options).forEach((r) => {
-        let v = r.value;
-        if (r.items) v = r.items.length ? r.items.map((x) => `${L(x.label)} (${x.price ? plusMoney(x.price) : t("opt.included")})`).join(lang === "ar" ? "، " : ", ") : t("none");
-        else if (r.price) v += ` (${plusMoney(r.price)})`;
-        out.push(`   • ${r.label}: ${v}`);
+      out.push(`${it.qty} × ${L(lp.product.name)} – ${money(lp.total)}${lp.basePending ? " +" : ""}`);
+      const bits = [];
+      describeOptions(lp.product, it.options).forEach((r) => {
+        if (r.items) { if (r.items.length) bits.push(r.items.map((x) => L(x.label)).join(sep)); }
+        else if (r.value === t("yes")) bits.push(r.label);
+        else if (r.value !== t("no")) bits.push(r.value);
       });
-      out.push(`   • ${t("wa.base")}: ${lp.basePending ? t("wa.baseTbc") : money(lp.base)}`);
-      out.push(`   • ${t("wa.extrasPer")}: ${plusMoney(lp.extrasTotal)}`);
-      out.push(`   • ${t("wa.perBottle")}: ${money(lp.unit)}${pb}`);
-      out.push(`   • ${t("wa.itemTotal")}: ${money(lp.total)}${pb}`);
+      if (bits.length) out.push(`   ${bits.join(" · ")}`);
     });
-    out.push("", line, "");
+    out.push("", `*${t("wa.total")}: ${money(tt.total)}${tt.pending ? t("wa.pendingBase") : ""}*`);
     if (c.gift) {
-      out.push(`*${t("wa.gift")}*`);
+      out.push("", `*${t("wa.gift")}*`);
       out.push(`${t("wa.giftTo")}: ${c.giftName.trim()} – ${c.giftPhone.trim()}`);
       out.push(`${t("wa.giftFrom")}: ${c.giftReveal === "hide" ? t("wa.giftHidden") : t("wa.giftShown")}`);
       if ((c.giftMessage || "").trim()) out.push(`${t("wa.giftMsg")}: ${c.giftMessage.trim()}`);
-      out.push(`_${t("wa.giftNote")}_`);
-      out.push("", line, "");
     }
-    out.push(`*${t("wa.notes")}*`);
-    out.push(c.notes.trim() ? c.notes.trim() : t("none"));
-    out.push("", line, "");
-    out.push(`*${t("wa.summary")}*`);
-    out.push(`${t("wa.baseSum")}: ${tt.pending ? t("wa.someTbc") + (tt.base ? ` (${money(tt.base)})` : "") : money(tt.base)}`);
-    out.push(`${t("wa.extras")}: ${money(tt.extras)}`);
-    out.push(`*${t("wa.total")}: ${money(tt.total)}${tt.pending ? t("wa.pendingBase") : ""}*`);
+    if (c.notes.trim()) out.push("", `${t("wa.notes")}: ${c.notes.trim()}`);
+    const no = orderNo();
+    if (isReward(no)) out.push("", `*${t("wa.reward")}*`);
     if (PAYMENTS.length) out.push(`${t("wa.payment")}: ${paymentLabel(c)}`);
-    out.push("", t("wa.thanks"));
     return out.join("\n");
   }
   const whatsappUrl = () => `https://wa.me/${B.whatsappNumber}?text=${encodeURIComponent(buildWhatsAppMessage())}`;
