@@ -10,7 +10,7 @@
   const TEXT = window.COMA_TEXT;
   const B = CFG.business;
   const GROUPS = CFG.optionGroups;
-  const STORAGE = { cart: "coma.cart.v1", checkout: "coma.checkout.v1", lang: "coma.lang" };
+  const STORAGE = { cart: "coma.cart.v1", checkout: "coma.checkout.v1", lang: "coma.lang", last: "coma.lastOrder.v1", loyalty: "coma.loyalty.v1" };
 
   /* ---------------- Helpers ---------------- */
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -144,7 +144,7 @@
   const state = {
     cart: load(STORAGE.cart, []).filter((it) => productById(it.productId) && it.qty > 0),
     checkout: Object.assign(
-      { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "" },
+      { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "", gift: false, giftMessage: "" },
       load(STORAGE.checkout, {})
     ),
     sentAwaiting: false,
@@ -223,6 +223,47 @@
   }
 
   /* ---------------- Menu ---------------- */
+  /* Loyalty card: counted on the customer's device, per phone number (no server). */
+  const LOYALTY_EVERY = 5;
+  const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-8);
+  const loyaltyCount = (p) => (load(STORAGE.loyalty, {})[phoneKey(p)] || 0);
+  function bumpLoyalty(p) {
+    const all = load(STORAGE.loyalty, {});
+    const k = phoneKey(p);
+    if (!k) return;
+    all[k] = (all[k] || 0) + 1;
+    save(STORAGE.loyalty, all);
+  }
+  // The number of the order being reviewed (or just sent).
+  const orderNo = () => loyaltyCount(state.checkout.phone) + (state.sentAwaiting ? 0 : 1);
+  const isReward = (n) => n > 0 && n % LOYALTY_EVERY === 0;
+  function loyaltyHTML() {
+    const n = orderNo();
+    const filled = ((n - 1) % LOYALTY_EVERY) + 1;
+    const dots = Array.from({ length: LOYALTY_EVERY }, (_, i) => `<span class="stamp ${i < filled ? "on" : ""}">${i === LOYALTY_EVERY - 1 ? "🎁" : ""}</span>`).join("");
+    return `
+      <div class="card review-section loyalty-card">
+        <div class="loyalty-head"><h2>${esc(t("lo.title"))}</h2><div class="stamps">${dots}</div></div>
+        <p class="loyalty-note">${esc(isReward(n) ? t("lo.reward") : t("lo.progress"))}</p>
+      </div>`;
+  }
+
+  function lastOrder() {
+    return load(STORAGE.last, []).filter((it) => productById(it.productId) && it.qty > 0);
+  }
+  function renderReorder() {
+    const box = $("[data-reorder]");
+    const items = lastOrder();
+    box.hidden = !items.length;
+    if (!items.length) { box.innerHTML = ""; return; }
+    const sep = lang === "ar" ? "، " : ", ";
+    box.innerHTML = `
+      <div class="reorder-text">
+        <span class="reorder-title">${esc(t("re.title"))}</span>
+        <span class="reorder-items">${esc(items.map((it) => `${it.qty} × ${L(productById(it.productId).name)}`).join(sep))}</span>
+      </div>
+      <button type="button" class="btn btn-primary reorder-btn" data-reorder-add>${esc(t("re.btn"))}</button>`;
+  }
   function renderMenu() {
     $("[data-cat-tabs]").innerHTML = CFG.categories
       .map((c, i) => `<button class="cat-tab ${i === 0 ? "active" : ""}" role="tab" data-cat="${esc(c.id)}">${esc(L(c.label))}</button>`)
@@ -535,6 +576,9 @@
     ["fullName", "phone", "area", "areaOther", "notes", "scheduleDate", "scheduleTime"].forEach((n) => (form.elements[n].value = c[n] || ""));
     if (form.elements.area.value !== (c.area || "")) form.elements.area.value = "";
     $$('input[name="timing"]', form).forEach((r) => (r.checked = r.value === c.timing));
+    form.elements.gift.checked = !!c.gift;
+    form.elements.giftMessage.value = c.giftMessage || "";
+    syncGiftUI();
     const pm = PAYMENTS.length === 1 ? PAYMENTS[0].id : c.payment;
     $$('input[name="payment"]', form).forEach((r) => (r.checked = r.value === pm));
     c.payment = PAYMENTS.some((p) => p.id === pm) ? pm : "";
@@ -545,8 +589,13 @@
     const c = state.checkout;
     ["fullName", "phone", "area", "areaOther", "notes", "scheduleDate", "scheduleTime"].forEach((n) => (c[n] = form.elements[n].value));
     c.timing = ($('input[name="timing"]:checked', form) || {}).value || "";
+    c.gift = form.elements.gift.checked;
+    c.giftMessage = c.gift ? form.elements.giftMessage.value : "";
     c.payment = ($('input[name="payment"]:checked', form) || {}).value || "";
     persistCheckout();
+  }
+  function syncGiftUI() {
+    $("[data-gift-fields]").hidden = !form.elements.gift.checked;
   }
   function syncAreaUI() {
     $("[data-area-other]").hidden = form.elements.area.value !== OTHER_AREA;
@@ -620,6 +669,9 @@
     out.push(`${t("wa.area")}: ${areaText(c)}`);
     out.push(`${t("wa.timing")}: ${timingText(c, false)}`);
     if (c.timing === "asap") out.push(`_(${L(B.asapNote)})_`);
+    const no = orderNo();
+    out.push(`${t("wa.orderNo")}: ${no}`);
+    if (isReward(no)) out.push(`*${t("wa.reward")}*`);
     out.push("", line, "");
     out.push(`*${t("wa.items")}*`);
     state.cart.forEach((it, i) => {
@@ -643,6 +695,11 @@
       out.push(`   • ${t("wa.itemTotal")}: ${money(lp.total)}${pb}`);
     });
     out.push("", line, "");
+    if (c.gift) {
+      out.push(`*${t("wa.gift")}*`);
+      if ((c.giftMessage || "").trim()) out.push(`${t("wa.giftMsg")}: ${c.giftMessage.trim()}`);
+      out.push("", line, "");
+    }
     out.push(`*${t("wa.notes")}*`);
     out.push(c.notes.trim() ? c.notes.trim() : t("none"));
     out.push("", line, "");
@@ -704,8 +761,11 @@
 
       <div class="card review-section">
         <div class="review-section-head"><h2>${esc(t("rv.notes"))}</h2><a href="#checkout" class="link-btn">${esc(t("rv.edit"))}</a></div>
+        ${c.gift ? `<p class="notes-box"><strong>${esc(t("rv.gift"))}</strong>${(c.giftMessage || "").trim() ? `<br>${esc(c.giftMessage.trim())}` : ""}</p>` : ""}
         <p class="notes-box">${c.notes.trim() ? esc(c.notes.trim()) : `<em>${esc(t("rv.noNotes"))}</em>`}</p>
       </div>
+
+      ${loyaltyHTML()}
 
       <div class="card review-section summary-card">
         <div class="review-section-head"><h2>${esc(t("rv.prices"))}</h2></div>
@@ -739,6 +799,7 @@
     document.body.dataset.page = target;
     document.documentElement.dataset.page = target;
 
+    if (target === "menu") renderReorder();
     if (target === "cart") renderCart();
     if (target === "checkout") { fillForm(); showErrors({}, false); }
     if (target === "review") renderReview();
@@ -755,7 +816,7 @@
     save(STORAGE.lang, lang);
     applyStaticText();
     buildFormOptions();
-    renderMenu();
+    renderMenu(); renderReorder();
     if (sheet) renderSheet();
     if (currentView === "cart") renderCart();
     if (currentView === "checkout") { fillForm(); showErrors({}, false); }
@@ -859,6 +920,7 @@
       readForm();
       clearFixedError(e);
       if (e.target.name === "timing") syncTimingUI();
+      if (e.target.name === "gift") { syncGiftUI(); if (e.target.checked) form.elements.giftMessage.focus(); }
       if (e.target.name === "area") { syncAreaUI(); if (e.target.value === OTHER_AREA) form.elements.areaOther.focus(); }
     });
     form.addEventListener("submit", (e) => {
@@ -868,6 +930,14 @@
       showErrors(errors);
       if (Object.keys(errors).length) { toast(t("toast.fix")); return; }
       location.hash = "#review";
+    });
+
+    // Order again
+    $("[data-reorder]").addEventListener("click", (e) => {
+      if (!e.target.closest("[data-reorder-add]")) return;
+      lastOrder().forEach((it) => addToCart(it.productId, it.options, it.qty));
+      updateCartBadge();
+      toast(t("toast.reordered"));
     });
 
     // Review / WhatsApp
@@ -884,12 +954,14 @@
           return;
         }
         wa.href = whatsappUrl();
+        if (!state.sentAwaiting) bumpLoyalty(state.checkout.phone);
+        save(STORAGE.last, state.cart.map((it) => ({ productId: it.productId, options: it.options, qty: it.qty })));
         state.sentAwaiting = true; // shown when the customer comes back from WhatsApp
         setTimeout(() => { renderReview(); window.scrollTo({ top: 0 }); }, 400);
       }
       if (e.target.closest("[data-start-new]")) {
         state.cart = []; persistCart();
-        Object.assign(state.checkout, { notes: "", timing: "", scheduleDate: "", scheduleTime: "" });
+        Object.assign(state.checkout, { notes: "", timing: "", scheduleDate: "", scheduleTime: "", gift: false, giftMessage: "" });
         persistCheckout();
         state.sentAwaiting = false;
         updateCartBadge();

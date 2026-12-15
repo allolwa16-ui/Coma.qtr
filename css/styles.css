@@ -553,3 +553,32 @@ html[data-page="home"] .site-header { background: transparent; border-bottom-col
 .view-home .hero-media { display: none; }
 html[data-page="home"] main, html[data-page="home"] .view-home, html[data-page="home"] .hero { background: transparent; }
 .ambient { inset: auto; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; }
+
+/* Breeze: leaf shadow sways very slowly (off for reduced motion) */
+.ambient { transform-origin: 100% 0; animation: coma-breeze 9s ease-in-out infinite alternate; }
+[dir="rtl"] .ambient { transform-origin: 0 0; animation-name: coma-breeze-rtl; }
+@keyframes coma-breeze { from { transform: rotate(0deg) translate3d(0,0,0); } to { transform: rotate(-1.2deg) translate3d(-6px, 4px, 0); } }
+@keyframes coma-breeze-rtl { from { transform: scaleX(-1) rotate(0deg) translate3d(0,0,0); } to { transform: scaleX(-1) rotate(-1.2deg) translate3d(-6px, 4px, 0); } }
+@media (prefers-reduced-motion: reduce) { .ambient { animation: none; } }
+
+/* Order again */
+.reorder { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 14px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); position: relative; z-index: 1; }
+.reorder[hidden] { display: none; }
+.reorder-text { display: flex; flex-direction: column; min-width: 0; }
+.reorder-title { font-weight: 600; font-size: 15px; }
+.reorder-items { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reorder-btn { min-height: 40px; padding: 8px 16px; font-size: 14px; flex-shrink: 0; }
+
+/* Gift */
+.gift-toggle { cursor: pointer; }
+.gift-fields { margin-top: 10px; }
+.gift-fields textarea { width: 100%; }
+
+/* Loyalty card */
+.loyalty-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.loyalty-head h2 { margin: 0; }
+.stamps { display: flex; gap: 6px; }
+.stamp { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sand, #D7C1A8); display: grid; place-items: center; font-size: 13px; }
+.stamp.on { background: var(--sage-ink, #6F8269); border-color: var(--sage-ink, #6F8269); }
+.loyalty-note { margin: 10px 0 0; font-size: 14px; color: var(--text-muted); }
