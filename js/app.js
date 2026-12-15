@@ -737,6 +737,7 @@
     }
     currentView = target;
     document.body.dataset.page = target;
+    document.documentElement.dataset.page = target;
 
     if (target === "cart") renderCart();
     if (target === "checkout") { fillForm(); showErrors({}, false); }

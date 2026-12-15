@@ -507,3 +507,16 @@ html::after {
 }
 [dir="rtl"]::after { transform: rotate(180deg) scaleX(-1); }
 body::after { background: linear-gradient(118deg, transparent 0 30%, rgba(255, 246, 226, .8) 40%, transparent 52%, transparent 60%, rgba(255, 246, 226, .55) 67%, transparent 76%); opacity: 1; }
+
+/* Shadows live BEHIND the content (never over the orders), and stay fainter off the home page */
+body::before, body::after, html::before, html::after { z-index: -1; }
+html::before {
+  content: ""; position: fixed; pointer-events: none; mix-blend-mode: multiply;
+  top: 38vh; inset-inline-start: -14vw; width: min(60vw, 440px); height: min(72vw, 530px);
+  background: url("../images/leaf-shadow-2.png") no-repeat left center / contain;
+  transform: rotate(-35deg); opacity: .45;
+}
+[dir="rtl"]::before { transform: rotate(35deg) scaleX(-1); }
+html:not([data-page="home"]) body::before { opacity: .45; }
+html:not([data-page="home"])::after, html:not([data-page="home"])::before { opacity: .3; }
+html:not([data-page="home"]) body::after { opacity: .6; }
