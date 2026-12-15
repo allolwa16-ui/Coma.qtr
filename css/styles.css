@@ -528,7 +528,7 @@ body::before, body::after, html::before, html::after { content: none !important;
 .ambient {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    url("../images/leaf-dapple.png") no-repeat top -4vh right -10vw / min(96vw, 640px) auto,
+    url("../images/leaf-dapple-2.png") no-repeat top -4vh right -10vw / min(96vw, 640px) auto,
     linear-gradient(122deg, transparent 0 30%, rgba(255, 250, 238, .55) 36%, transparent 42%,
       transparent 47%, rgba(255, 250, 238, .4) 52%, transparent 58%),
     linear-gradient(122deg, transparent 0 40%, rgba(120, 92, 62, .05) 44%, transparent 48%,
