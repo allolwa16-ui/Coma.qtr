@@ -703,6 +703,28 @@
     if (PAYMENTS.length) out.push(`${t("wa.payment")}: ${paymentLabel(c)}`);
     return out.join("\n");
   }
+  // Copy each order to the Google Sheet log (fire-and-forget; WhatsApp never waits on it).
+  function logOrder() {
+    if (!B.orderLogUrl) return;
+    const c = state.checkout;
+    const tt = cartTotals();
+    const items = state.cart.map((it) => {
+      const lp = linePricing(it);
+      const opts = describeOptions(lp.product, it.options)
+        .map((r) => (r.items ? r.items.map((x) => L(x.label)).join("، ") : r.value === t("no") ? "" : r.value === t("yes") ? r.label : r.value))
+        .filter(Boolean).join(" · ");
+      return `${it.qty} × ${L(lp.product.name)}${opts ? ` (${opts})` : ""}`;
+    }).join("\n");
+    const body = JSON.stringify({
+      name: c.fullName.trim(), phone: c.phone.trim(), area: areaText(c), timing: timingText(c, false),
+      items, total: tt.total, gift: c.gift ? `${c.giftName.trim()} – ${c.giftPhone.trim()}${(c.giftMessage || "").trim() ? ` – ${c.giftMessage.trim()}` : ""}` : "",
+      notes: c.notes.trim(), lang,
+    });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(B.orderLogUrl, new Blob([body], { type: "text/plain" }))) return;
+      fetch(B.orderLogUrl, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
+    } catch { /* never block the order */ }
+  }
   const whatsappUrl = () => `https://wa.me/${B.whatsappNumber}?text=${encodeURIComponent(buildWhatsAppMessage())}`;
 
   function renderReview() {
@@ -946,7 +968,7 @@
           return;
         }
         wa.href = whatsappUrl();
-        if (!state.sentAwaiting) bumpLoyalty(state.checkout.phone);
+        if (!state.sentAwaiting) { logOrder(); bumpLoyalty(state.checkout.phone); }
         save(STORAGE.last, state.cart.map((it) => ({ productId: it.productId, options: it.options, qty: it.qty })));
         state.sentAwaiting = true; // shown when the customer comes back from WhatsApp
         setTimeout(() => { renderReview(); window.scrollTo({ top: 0 }); }, 400);

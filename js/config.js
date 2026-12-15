@@ -37,6 +37,8 @@ window.COMA_CONFIG = {
 
     // WhatsApp number in international format, digits only (974 + 8 digits).
     whatsappNumber: "97450173771",
+    // Google Sheet order log (Apps Script web app URL). Empty = off.
+    orderLogUrl: "",
 
     currency: { ar: "ر.ق", en: "QAR" },
 

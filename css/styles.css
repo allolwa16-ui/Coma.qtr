@@ -555,8 +555,8 @@ html[data-page="home"] main, html[data-page="home"] .view-home, html[data-page="
 .ambient { inset: auto; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; }
 
 /* Breeze: leaf shadow sways very slowly (off for reduced motion) */
-.ambient { transform-origin: 100% 0; animation: coma-breeze 9s ease-in-out infinite alternate; }
-[dir="rtl"] .ambient { transform-origin: 0 0; animation-name: coma-breeze-rtl; }
+.ambient { transform-origin: 50% 0; animation: coma-breeze 9s ease-in-out infinite alternate; }
+[dir="rtl"] .ambient { transform-origin: 50% 0; animation-name: coma-breeze-rtl; }
 @keyframes coma-breeze { from { transform: rotate(0deg) translate3d(0,0,0); } to { transform: rotate(-1.2deg) translate3d(-6px, 4px, 0); } }
 @keyframes coma-breeze-rtl { from { transform: scaleX(-1) rotate(0deg) translate3d(0,0,0); } to { transform: scaleX(-1) rotate(-1.2deg) translate3d(-6px, 4px, 0); } }
 @media (prefers-reduced-motion: reduce) { .ambient { animation: none; } }
