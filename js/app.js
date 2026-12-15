@@ -144,7 +144,7 @@
   const state = {
     cart: load(STORAGE.cart, []).filter((it) => productById(it.productId) && it.qty > 0),
     checkout: Object.assign(
-      { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "", gift: false, giftMessage: "" },
+      { fullName: "", phone: "", area: "", areaOther: "", payment: "", timing: "", scheduleDate: "", scheduleTime: "", notes: "", gift: false, giftName: "", giftPhone: "", giftReveal: "show", giftMessage: "" },
       load(STORAGE.checkout, {})
     ),
     sentAwaiting: false,
@@ -578,6 +578,9 @@
     $$('input[name="timing"]', form).forEach((r) => (r.checked = r.value === c.timing));
     form.elements.gift.checked = !!c.gift;
     form.elements.giftMessage.value = c.giftMessage || "";
+    form.elements.giftName.value = c.giftName || "";
+    form.elements.giftPhone.value = c.giftPhone || "";
+    $$('input[name="giftReveal"]', form).forEach((r) => (r.checked = r.value === (c.giftReveal || "show")));
     syncGiftUI();
     const pm = PAYMENTS.length === 1 ? PAYMENTS[0].id : c.payment;
     $$('input[name="payment"]', form).forEach((r) => (r.checked = r.value === pm));
@@ -591,6 +594,9 @@
     c.timing = ($('input[name="timing"]:checked', form) || {}).value || "";
     c.gift = form.elements.gift.checked;
     c.giftMessage = c.gift ? form.elements.giftMessage.value : "";
+    c.giftName = c.gift ? form.elements.giftName.value : "";
+    c.giftPhone = c.gift ? form.elements.giftPhone.value : "";
+    c.giftReveal = ($('input[name="giftReveal"]:checked', form) || {}).value || "show";
     c.payment = ($('input[name="payment"]:checked', form) || {}).value || "";
     persistCheckout();
   }
@@ -631,6 +637,11 @@
       else if (dt < minTime) errors.timing = t("err.lead", { n: B.minScheduleLeadMinutes });
     }
     if (PAYMENTS.length && !PAYMENTS.some((p) => p.id === c.payment)) errors.payment = t("err.payment");
+    if (c.gift) {
+      if ((c.giftName || "").trim().length < 2) errors.giftName = t("err.giftName");
+      const gd = (c.giftPhone || "").replace(/\D/g, "");
+      if (!/^[+\d\s()-]+$/.test((c.giftPhone || "").trim()) || gd.length < 8 || gd.length > 15) errors.giftPhone = t("err.giftPhone");
+    }
     return errors;
   }
   function showErrors(errors, scroll = true) {
@@ -697,7 +708,10 @@
     out.push("", line, "");
     if (c.gift) {
       out.push(`*${t("wa.gift")}*`);
+      out.push(`${t("wa.giftTo")}: ${c.giftName.trim()} – ${c.giftPhone.trim()}`);
+      out.push(`${t("wa.giftFrom")}: ${c.giftReveal === "hide" ? t("wa.giftHidden") : t("wa.giftShown")}`);
       if ((c.giftMessage || "").trim()) out.push(`${t("wa.giftMsg")}: ${c.giftMessage.trim()}`);
+      out.push(`_${t("wa.giftNote")}_`);
       out.push("", line, "");
     }
     out.push(`*${t("wa.notes")}*`);
@@ -761,7 +775,7 @@
 
       <div class="card review-section">
         <div class="review-section-head"><h2>${esc(t("rv.notes"))}</h2><a href="#checkout" class="link-btn">${esc(t("rv.edit"))}</a></div>
-        ${c.gift ? `<p class="notes-box"><strong>${esc(t("rv.gift"))}</strong>${(c.giftMessage || "").trim() ? `<br>${esc(c.giftMessage.trim())}` : ""}</p>` : ""}
+        ${c.gift ? `<p class="notes-box"><strong>${esc(t("rv.gift"))}</strong><br>${esc(t("wa.giftTo"))}: ${esc(c.giftName.trim())} – <span dir="ltr">${esc(c.giftPhone.trim())}</span><br>${esc(t("wa.giftFrom"))}: ${esc(c.giftReveal === "hide" ? t("wa.giftHidden") : t("wa.giftShown"))}${(c.giftMessage || "").trim() ? `<br>${esc(c.giftMessage.trim())}` : ""}</p>` : ""}
         <p class="notes-box">${c.notes.trim() ? esc(c.notes.trim()) : `<em>${esc(t("rv.noNotes"))}</em>`}</p>
       </div>
 
@@ -920,7 +934,7 @@
       readForm();
       clearFixedError(e);
       if (e.target.name === "timing") syncTimingUI();
-      if (e.target.name === "gift") { syncGiftUI(); if (e.target.checked) form.elements.giftMessage.focus(); }
+      if (e.target.name === "gift") { syncGiftUI(); if (e.target.checked) form.elements.giftName.focus(); }
       if (e.target.name === "area") { syncAreaUI(); if (e.target.value === OTHER_AREA) form.elements.areaOther.focus(); }
     });
     form.addEventListener("submit", (e) => {
@@ -961,7 +975,7 @@
       }
       if (e.target.closest("[data-start-new]")) {
         state.cart = []; persistCart();
-        Object.assign(state.checkout, { notes: "", timing: "", scheduleDate: "", scheduleTime: "", gift: false, giftMessage: "" });
+        Object.assign(state.checkout, { notes: "", timing: "", scheduleDate: "", scheduleTime: "", gift: false, giftName: "", giftPhone: "", giftReveal: "show", giftMessage: "" });
         persistCheckout();
         state.sentAwaiting = false;
         updateCartBadge();
