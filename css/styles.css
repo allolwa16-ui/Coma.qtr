@@ -495,3 +495,15 @@ body::after {
 .note, .notes-box { background: var(--surface-2); }
 .toast { box-shadow: none; }
 .price, .opt-price.extra, .eyebrow { color: var(--sage-ink); }
+
+/* Leaf shadows: more visible (owner feedback) — over the header too, and a second branch lower down */
+body::before { z-index: 45; opacity: .9; width: min(82vw, 640px); height: min(98vw, 770px); top: -2vh; }
+@media (max-width: 640px) { body::before { width: 92vw; height: 110vw; opacity: .85; } }
+html::after {
+  content: ""; position: fixed; pointer-events: none; z-index: 45; mix-blend-mode: multiply;
+  bottom: -8vh; inset-inline-start: -10vw; width: min(70vw, 520px); height: min(84vw, 620px);
+  background: url("../images/leaf-shadow.png") no-repeat bottom left / contain;
+  transform: rotate(180deg); opacity: .6;
+}
+[dir="rtl"]::after { transform: rotate(180deg) scaleX(-1); }
+body::after { background: linear-gradient(118deg, transparent 0 30%, rgba(255, 246, 226, .8) 40%, transparent 52%, transparent 60%, rgba(255, 246, 226, .55) 67%, transparent 76%); opacity: 1; }
