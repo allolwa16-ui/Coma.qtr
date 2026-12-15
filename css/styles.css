@@ -549,3 +549,7 @@ html[data-page="home"] .ambient { opacity: .7; }
 .view-home .social-btn { padding: 8px 14px; font-size: .86rem; min-height: 0; }
 .view-home .social-btn svg { width: 16px; height: 16px; }
 html[data-page="home"] .site-header { background: transparent; border-bottom-color: transparent; }
+/* no seams on home: drop the hero's own tint layer, everything transparent, shadow layer taller than the screen */
+.view-home .hero-media { display: none; }
+html[data-page="home"] main, html[data-page="home"] .view-home, html[data-page="home"] .hero { background: transparent; }
+.ambient { inset: auto; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; }
