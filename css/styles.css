@@ -520,3 +520,21 @@ html::before {
 html:not([data-page="home"]) body::before { opacity: .45; }
 html:not([data-page="home"])::after, html:not([data-page="home"])::before { opacity: .3; }
 html:not([data-page="home"]) body::after { opacity: .6; }
+
+/* =====================================================================
+   WINDOW LIGHT (replaces the leaf shadows) — very faint, always BEHIND content
+   ===================================================================== */
+body::before, body::after, html::before, html::after { content: none !important; }
+.ambient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    url("../images/window-light.png") no-repeat top -2vh right -6vw / min(78vw, 560px) auto,
+    linear-gradient(118deg, transparent 0 38%, rgba(255, 248, 234, .45) 46%, transparent 56%);
+  opacity: .9;
+}
+[dir="rtl"] .ambient { transform: scaleX(-1); }
+html:not([data-page="home"]) .ambient { opacity: .5; }
+.site-header { z-index: 40; }
+main, .site-footer { position: relative; z-index: 1; }
+/* cards are fully solid so nothing shows through them */
+.card, .product-card, .product-body, .summary-card { background-color: var(--surface); }
