@@ -528,12 +528,16 @@ body::before, body::after, html::before, html::after { content: none !important;
 .ambient {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    url("../images/window-light.png") no-repeat top -2vh right -6vw / min(78vw, 560px) auto,
-    linear-gradient(118deg, transparent 0 38%, rgba(255, 248, 234, .45) 46%, transparent 56%);
-  opacity: .9;
+    url("../images/leaf-dapple.png") no-repeat top -4vh right -10vw / min(96vw, 640px) auto,
+    linear-gradient(122deg, transparent 0 30%, rgba(255, 250, 238, .55) 36%, transparent 42%,
+      transparent 47%, rgba(255, 250, 238, .4) 52%, transparent 58%),
+    linear-gradient(122deg, transparent 0 40%, rgba(120, 92, 62, .05) 44%, transparent 48%,
+      transparent 60%, rgba(120, 92, 62, .05) 65%, transparent 70%),
+    radial-gradient(120% 70% at 85% 0%, rgba(215, 193, 168, .22), transparent 70%);
+  opacity: .85;
 }
 [dir="rtl"] .ambient { transform: scaleX(-1); }
-html:not([data-page="home"]) .ambient { opacity: .5; }
+html:not([data-page="home"]) .ambient { opacity: .45; }
 .site-header { z-index: 40; }
 main, .site-footer { position: relative; z-index: 1; }
 /* cards are fully solid so nothing shows through them */
