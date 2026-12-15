@@ -542,3 +542,10 @@ html:not([data-page="home"]) .ambient { opacity: .45; }
 main, .site-footer { position: relative; z-index: 1; }
 /* cards are fully solid so nothing shows through them */
 .card, .product-card, .product-body, .summary-card { background-color: var(--surface); }
+
+/* Home tweaks (user, 2026-12-15): slightly lighter shadow, smaller and lower social buttons */
+html[data-page="home"] .ambient { opacity: .7; }
+.view-home .social-row { margin-top: 44px; gap: 8px; }
+.view-home .social-btn { padding: 8px 14px; font-size: .86rem; min-height: 0; }
+.view-home .social-btn svg { width: 16px; height: 16px; }
+html[data-page="home"] .site-header { background: transparent; border-bottom-color: transparent; }
